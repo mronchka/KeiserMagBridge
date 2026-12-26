@@ -342,7 +342,7 @@ main {
 .disc[role="button"]:active { transform: scale(.97); }
 .disc[role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 50%; }
 .disc.press .face { stroke: var(--accent); stroke-width: 4; }
-.disc.press .turns { color: var(--accent); font-size: min(1.25rem, 9cqw); margin-top: 3cqw; }   /* (scales with the circle) */
+.disc.press .turns { color: var(--accent); font-size: min(1.1rem, 7.6cqw); margin-top: 3cqw; }   /* (scales with the circle) */
 /* a tap the bridge refused: amber, so it doesn't look like the tap was missed */
 .disc.refused .face { stroke: var(--warn); stroke-width: 7; }
 .disc.refused .turns { color: var(--warn); }
