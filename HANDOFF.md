@@ -11,6 +11,22 @@ For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions") 
 - **Next step:** Mike flashes v3.6 and tries it on the bike. Then he decides whether the new page goes live.
 - **Open question to Mike:** put the new page live now, or after he has tried v3.6? My advice was to flash first. He hasn't answered.
 
+## Where things are
+You don't need the claude.ai Project or the older chats; what matters from them is in this repo.
+
+| | |
+|---|---|
+| `docs/2026-12-26/review.md` | The review: every bug found, Mike's 18 issues checked, ideas for later |
+| `docs/2026-12-26/merge-proposal.md` | Why the middle gears stayed red, and the evidence for the merge |
+| `docs/2026-12-26/pictures/` | The page before and after. `A`–`D`: Setup, Improve, v3.6. `round1_*`: the earlier pass (sounds, bigger text, Ride) |
+| `bench/PROTOCOL.md` | Every command and line between board and page |
+| `bench/NOTES.md` | History by version, mounting tips, tools |
+| `bench/logs/` | Real logs from the bike |
+
+**The set-up:** Adafruit CLUE nRF52840 (its own LIS3MDL magnetometer), fixed near the resistance magnets of a plain Keiser M3 (no Bluetooth). Zwift runs on an iPad, the page in Bluefy on an iPhone. The board shows up as COM3 on Mike's Windows PC.
+
+**Access:** reading this repo needs nothing, it is public. To push, the chat needs the GitHub repo connected. Because it is public, keep personal details out of it.
+
 ## Mike's rules
 - He does the flashing.
 - Before changing the sketch: explain the change, keep a backup of the original, get his OK. (He gave it for v3.6.)
@@ -87,13 +103,13 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 **Then:** publish the page if Mike agrees (merge to `main`), and close the issues that are fixed.
 
 **Not done**
-- Review bugs 3, 6, 7 and 8 (see the review doc below): "Keep it as it is" only changes the phone; a wrong message when cancelling before any point; one line buffer shared between tasks (it could mix lines, never seen); the Console "Turns" button does nothing over Bluetooth.
+- Review bugs 3, 6, 7 and 8 (`docs/2026-12-26/review.md`): "Keep it as it is" only changes the phone; a wrong message when cancelling before any point; one line buffer shared between tasks (it could mix lines, never seen); the Console "Turns" button does nothing over Bluetooth.
 - #3: one line on the "Find a good spot" screen. Offered wording: "Any way up is fine. Screen facing out is easiest. Fix it firmly, and don't move it after setup."
 - #4: the sweep now has taps at both ends; the live travel ring needs firmware. #7 and #8: partly done.
 - A button on the page for the wireless update.
 - Ideas, not agreed: redo a stretch of gears in one go; merge the spot check and the sweep; save up points as they are taken, so a lost run can be resumed; a watts trim.
 
-**Issues on GitHub are not a to-do list as they stand.** Many are fixed but still open. The 18 Mike reported himself were checked on 2026-12-26 (#2–#13, #87–#92; results in the review doc). #93–#120 came from an earlier review of the Setup redesign and were not rechecked against the new page.
+**Issues on GitHub are not a to-do list as they stand.** Many are fixed but still open. The 18 Mike reported himself were checked on 2026-12-26 (#2–#13, #87–#92; results in `docs/2026-12-26/review.md`). #93–#120 came from an earlier review of the Setup redesign and were not rechecked against the new page.
 
 ## Testing
 From the repo root (`py -3` on Windows):
@@ -121,8 +137,6 @@ Arduino's download servers were blocked; GitHub and the package registries worke
 Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_6 <output folder>`. It prints errors about missing indexes; "Sketch uses 230288 bytes" means it worked.
 
 ## Not in GitHub
-- **Two documents in the claude.ai Project "Keiser bike project":** `claude/review-calibration-debug-ui-2026-12-26.md` (the full review and the check of Mike's issues) and `claude/up-down-merge-proposal-2026-12-26.md` (the reasoning behind the merge). A chat in that Project can read them.
-- **The before/after pictures** of Setup and Improve: only in the chat of 2026-12-26.
 - **Mike's own calibration:** on the board, and in the phone's saved runs. Ask him to export it before anything that erases it.
 - **The tools folder** used for compiling: gone with that chat's workspace. The recipe is above.
 
