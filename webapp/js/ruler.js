@@ -74,6 +74,7 @@ function gearStory(g) {
     : 'Where gear ' + g + ' starts is off to one side of the line the other gears make.';
   else if (flag('pair') || flag('updown')) v = 'Going up and coming down, gear ' + g + ' changes at quite different spots.';
   else if (flag('prior')) v = 'Gear ' + g + ' has moved since your last calibration.';
+  else if (q.level === 0 && boardJudges()) v = 'The bridge is happy with it, going up and coming down.';
   else if (q.level === 0) v = 'Looks right' + (fin(pct) ? ': a normal size' : '') + ', and in line with the gears around it.';
   else if (has('narrow') && fin(pct)) v = 'Gear ' + g + ' is about ' + pct + '% of the usual size, so a small nudge of the lever skips it.';
   else if (has('gap')) v = 'Going up and coming down, gear ' + g + ' changes at quite different spots.';

@@ -565,6 +565,10 @@ function onK(p) {
     // after a reload or with #D: read the stored one back once the F list is in, instead of
     // saving a partial copy.
     state.wantReadback = true;
+  } else if (r.ok && !r.edit && state.v36 && flowAt === 5) {
+    // [v3.6] at the same spot the bridge averages this run with the one before: what it stored isn't what the
+    // C lines said. Read it back once the F list is in, and save that. (After the up pass alone: on Later.)
+    state.wantReadback = true;
   } else {
     try {
       r.recordId = saveCalRecord('run', { ok: r.ok, span: r.span, minstep: r.minstep, minAt: r.minAt, msg: r.msg, edit: r.edit, down: v32 ? state.downPoints : null }, state.points);
@@ -831,7 +835,7 @@ function onA(p) {
   onbIdx = 0;
   state.fixHold = false; state.upSaved = false;
   logLine('Calibration aborted: ' + state.result.reason, 'sys');
-  if (/cancel/i.test(state.result.reason)) toast('Stopped. The points so far are under Saved runs.');   // (#116)
+  if (/cancel/i.test(state.result.reason)) toast(state.points.length ? 'Stopped. The points so far are under Saved runs.' : 'Stopped. Nothing changed.');   // (#116)
   state.result.recordId = savePartialCal('aborted: ' + state.result.reason);
   renderResult();
   renderBadge();
@@ -1000,6 +1004,7 @@ function onCalStarted() {
   state.result = null; state.resultHidden = false; state.noAutoCheck = false; state.stopSent = false;
   state.downResumePending = false; state.qRetried = false; state.awaitK = false; state.lastFlags = [];
   state.pointStats = {}; state.gearList = null; state.improving = null; state.homeWalk = false; state.homeSel = 0;
+  state.ownRead = false;
   state.redoCount = {}; state.redoLast = null; state.chainTap = 0; state.chainKey = '';
   state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.homeShownBefore = false;
   state.homeRead = false; state.homeRecordId = null; state.homeAsked = false; state.homeTries = 0;   // #46
@@ -1090,7 +1095,8 @@ function quietFList() {
 }
 // The page's copy of a calibration read back from the bridge: points, down points, and how each
 // point went (from the matching saved file on this phone, if there is one).
-function adoptStoredCal(q, ours) {   // ours: the page's own readback of this run or edit (#70: never another calibration)
+function adoptStoredCal(q, ours) {
+  ours = ours || !!state.ownRead; state.ownRead = false;   // ([v3.6] this run's averages, after Later)   // ours: the page's own readback of this run or edit (#70: never another calibration)
   var key = function (a) { return a.map(function (x) { return x.point + ':' + fmt(x.x, 1) + ',' + fmt(x.y, 1) + ',' + fmt(x.z, 1); }).sort().join('|'); };
   var changed = key(q.points) !== key(state.points) || key(q.down) !== key(state.downPoints);
   // another calibration (not this one with a point or two redone): more than 2 points differ
@@ -1106,7 +1112,7 @@ function adoptStoredCal(q, ours) {   // ours: the page's own readback of this ru
   if (changed && (other || !had)) {
     // another calibration than the page knew (or the first one it reads): nothing carried over from before
     state.redoCount = {}; state.redoLast = null; state.chainTap = 0; state.chainKey = '';
-  state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.lastFlags = [];
+    state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.lastFlags = [];
   }
   if (other) {
     state.guessed = {};

@@ -12,7 +12,7 @@ function renderSetupIntro(show) {
   var connected = state.conn === 'connected', again = !!state.homeWalk, same = sameSpot();
   function txt(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
   txt('suPlanT', !again ? 'Let’s teach the bridge your bike' : state.movedStart ? 'Start over in the new spot' : 'Calibrate again');
-  txt('suPlanP', again ? 'About 15 minutes. What you have now stays until part 2 is done.' : 'About 15 minutes on the bike. After part 2 you can stop and ride.');
+  txt('suPlanP', again ? 'About 15 minutes. ' + (same && state.v36 ? 'The new readings are averaged with what you have.' : 'What you have now stays until part 2 is done.') : 'About 15 minutes on the bike. After part 2 you can stop and ride.');
   txt('suReadyMin', same ? '1 min' : '2 min');
   txt('suReadyText', same ? 'Learn your pedalling, one slow sweep of the lever.' : 'Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.');
   $('suStart').disabled = !connected || !state.s;
@@ -85,7 +85,9 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
   var redoList = [];
   for (var g = 1; g <= GEARS; g++) if (q[g].level && q[g].edges.some(function (e) { return !(state.keptEdges || {})[e.pass + e.point]; })) redoList.push(g);
   var rows = [];
-  if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
+  var stale = !noDown && !partDown && state.v36 && (flowRecord() || {}).downDone === false;   // [v3.6] a new up pass on the old down points
+  if (stale) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · one more reading coming down' });
+  else if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
   else if (partDown) rows.push({ act: 'down', dot: 'accent', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
   if (fixable) {
     var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';

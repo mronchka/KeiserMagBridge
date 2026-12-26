@@ -176,6 +176,32 @@ function open(search, store) {
     check('...four gears, then the hub says they were averaged in', sent().filter((c) => /^#R/.test(c)).join(' ') === '#R,g,8 #R,g,10 #R,g,12 #R,g,14' &&
       /One more reading of gears 8, 10, 12 and 14, averaged in/.test($('glLead').textContent), $('glLead').textContent);
     check('...and next time others', app.win.refineGears().join() !== '8,10,12,14', app.win.refineGears().join());
+    // a new calibration with v3.6: what the bridge stored (averages) is read back, and this run's file has it
+    app.win.setupHubAct('again');
+    check('v3.6, Calibrate again: says the readings are averaged', /averaged with what you have/.test($('suPlanP').textContent), $('suPlanP').textContent);
+    $('suStart').click(); await until(() => st.s.cal === 4, 30); await app.advance(0.3); $('btnConfirm').click();
+    await until(() => st.s.pass === 'su', 20); await app.advance(1.6); $('disc').click();
+    await until(() => st.s.pass === 'sd', 5); await app.advance(1.6); $('disc').click();
+    await until(() => !$('chapterCard').hidden, 8); $('chapterGo').click();
+    for (let g = 1; g <= 24; g++) await tapTo(() => st.points.length >= g);
+    const x12 = st.points.find((x) => x.point === 12).x;
+    await until(() => st.upSaved, 10); await app.advance(1);
+    let reads = 0; const ask = app.win.requestStoredCal;   // (a quiet k isn't in the Console log)
+    app.win.requestStoredCal = function () { reads++; return ask.apply(this, arguments); };
+    $('upLater').click(); await app.advance(1); app.win.showView('cal'); app.M3.render();
+    await until(() => reads > 0 && st.homeRead && !st.q, 15); await app.advance(1);
+    check('Later: the hub reads the averages (k), and offers the way down', reads === 1 && !$('gearList').hidden && /data-su="down"/.test($('glMore').innerHTML) && !!st.result, $('glMore').textContent.slice(0, 80));
+    app.win.setupHubAct('down'); await until(() => st.s.pass === 'd' && st.s.cal === 1, 5);
+    reads = 0;
+    for (let p = 23; p >= 2; p--) await tapTo(() => st.downPoints.some((x) => x.point === p) || st.s.cal === 0);
+    let flash = 0;
+    await until(() => { if (st.s.cal === 0 && !st.gearList && (!$('gearList').hidden || !$('setupIntro').hidden)) flash++; return !!st.gearList; }, 20, 0.05);
+    const rec = app.win.getCsv(st.result.recordId) || '', q12 = st.points.find((x) => x.point === 12);
+    check('after the down pass: k, then the gear list, with nothing else in between', !!st.gearList && reads === 1 && flash === 0, 'reads ' + reads + ', flashes ' + flash);
+    check('...and the saved file has the points that were read back, not the C lines', q12.x - x12 > 0.3 && st.points.length === 25 && st.downPoints.length === 22 && rec.includes('12,Gear 12,' + q12.x.toFixed(1)), (rec.match(/^12,.*$/m) || [''])[0]);
+    st.pointStats = { u7: { w: 3, back: 1 } };
+    check('v3.6: only the bridge\'s list colours the gears', app.win.gearQuality()[7].level === 0);
+    st.lastFlags = [flag('u', 7)]; check('...and it does', app.win.gearQuality()[7].level === 2);
     check('no page errors (v3.6)', app.errors.length === 0, JSON.stringify(app.errors).slice(0, 300));
   }
   console.log(fail ? fail + ' failed' : 'all passed');

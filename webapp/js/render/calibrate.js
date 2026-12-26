@@ -117,6 +117,7 @@ function renderCal() {
   }
   // #85: the bridge says it is calibrated and the page is reading that calibration (at most 3 tries)
   var reading = !lostRun && homeListDue() && !state.homeRead && !homeListShown() && (state.homeTries || 0) < 3 && !state.homeWalk;
+  reading = reading || (!lostRun && runReadback());
   setHidden('calReading', !reading);
   // Setup's welcome and plan stand where the walkthrough was (the walkthrough itself stays hidden)
   var introShow = !(lostRun || reading || homeListShown() || !!state.improving);

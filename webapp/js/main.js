@@ -66,6 +66,7 @@ $('upLater').addEventListener('click', function () {
   state.upSaved = false;
   state.fixHold = false;
   if (reviewItems().length) state.fixPaused = true;   // flagged gears wait on their card
+  if (state.v36) { state.homeRead = false; state.homeAsked = false; state.homeTries = 0; state.ownRead = true; }   // [v3.6] the stored points are averages: the hub reads them
   state.review = null;   // (the hub shows them, with the way down as its first row)
   if (state.view === 'cal') showView('ride');   // "Ride now"
   render();

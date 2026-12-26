@@ -740,7 +740,7 @@ function Simulator(startCalibrated) {
       case 'k':
         if (!calValid) { out('Q,none'); break; }
         PATH.forEach(function (p, i) {
-          out('Q,' + (i + 1) + ',' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + ',' + p[2].toFixed(1));
+          out('Q,' + (i + 1) + ',' + (p[0] + (DEMO_V36 ? 0.5 : 0)).toFixed(1)   /* (v3.6 stores averages, not the C lines) */ + ',' + p[1].toFixed(1) + ',' + p[2].toFixed(1));
         });
         if (DEMO_V32) {
           for (var qd = TOTAL_POINTS - 2; qd >= 2; qd--) if (downPts[qd]) out('Q,down,' + qd + ',' + xyzStr(downPts[qd], 0));
