@@ -238,39 +238,16 @@
            CAL_INTRO (crank mode on v3 firmware, hold-still on v2); the last page starts. -->
       <!-- Setup, first run: a welcome, then the plan (the old walkthrough below stays hidden) -->
       <div class="su" id="setupIntro" hidden>
-        <div class="su-page" id="suWelcome">
-          <div class="su-top"><span class="su-conn" id="suConn">Bridge connected</span></div>
-          <div class="su-art">
-            <svg width="240" height="200" viewBox="0 0 240 210" aria-hidden="true">
-              <circle cx="110" cy="122" r="72" fill="none" stroke="var(--line)" stroke-width="2"></circle>
-              <circle cx="110" cy="122" r="58" fill="none" stroke="var(--surface2)" stroke-width="10"></circle>
-              <circle cx="110" cy="122" r="9" fill="none" stroke="var(--line)" stroke-width="2"></circle>
-              <path d="M 150 62 A 72 72 0 0 1 178 98" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"></path>
-              <path class="su-w1" d="M 186 74 A 16 16 0 0 1 192 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <path class="su-w2" d="M 192 66 A 28 28 0 0 1 202 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <path class="su-w3" d="M 198 58 A 40 40 0 0 1 212 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <rect x="196" y="22" width="38" height="30" rx="6" fill="var(--surface)" stroke="var(--text)" stroke-width="2"></rect>
-              <rect x="203" y="29" width="24" height="16" rx="2" fill="var(--accent)" opacity="0.35"></rect>
-              <line x1="110" y1="122" x2="80" y2="176" stroke="var(--line)" stroke-width="6" stroke-linecap="round"></line>
-              <circle cx="80" cy="178" r="7" fill="var(--line)"></circle>
-            </svg>
-          </div>
-          <h2 class="su-h1" id="suWelcomeT" tabindex="-1">Let’s teach the bridge your bike</h2>
-          <p class="su-p">About 15 minutes on the bike, once. Then Zwift sees the same gear as your console.</p>
-          <button class="btn primary big" id="suGo" type="button">Get started</button>
-          <button class="linkbtn su-not" id="suNotNow" type="button">Not now</button>
-        </div>
-        <div class="su-page" id="suPlan" hidden>
-          <button class="linkbtn su-back" id="suBack" type="button" aria-label="Back"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 L2 10 L10 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
-          <h2 class="su-h1" id="suPlanT" tabindex="-1">Here’s the plan</h2>
-          <p class="su-p">Stay on the bike throughout. After part 2 you can stop and ride.</p>
+        <div class="su-page" id="suPlan">
+          <h2 class="su-h1" id="suPlanT" tabindex="-1">Let’s teach the bridge your bike</h2>
+          <p class="su-p" id="suPlanP">About 15 minutes on the bike. After part 2 you can stop and ride.</p>
           <ol class="su-steps" role="list">
-            <li><span class="su-n">1</span><div><div class="su-st"><b>Get ready</b><span>2 min</span></div><div class="su-sd">Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.</div></div></li>
+            <li><span class="su-n">1</span><div><div class="su-st"><b>Get ready</b><span id="suReadyMin">2 min</span></div><div class="su-sd" id="suReadyText">Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.</div></div></li>
             <li><span class="su-n">2</span><div><div class="su-st"><b>Up through the gears</b><span>6–8 min</span></div><div class="su-sd" id="suUpText">Gear 1 to 24. One tap at each.</div><div class="su-ready"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7.5 L5.5 11 L12 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Then you’re ready to ride</div></div></li>
-            <li id="suPart3"><span class="su-n opt">3</span><div><div class="su-st"><b>Back down <span class="su-tag">Recommended</span></b><span>5 min</span></div><div class="su-sd">The console changes at slightly different spots coming down. Stop any time and finish another day.</div></div></li>
+            <li id="suPart3"><span class="su-n opt">3</span><div><div class="su-st"><b>Back down <span class="su-tag">Recommended</span></b><span>5 min</span></div><div class="su-sd">The console changes later coming down, so it is measured too. Stop any time.</div></div></li>
           </ol>
-          <p class="su-later">Later, fine-tune any gear from Setup.</p>
           <button class="btn primary big" id="suStart" type="button">Start part 1</button>
+          <button class="linkbtn su-not" id="suNotNow" type="button">Not now</button>
           <button class="linkbtn su-not" id="suBackHome" type="button" hidden>Back to Setup</button>
         </div>
       </div>

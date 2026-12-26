@@ -4,30 +4,38 @@
 // Classic script sharing the page's global scope; index.html loads the files in order (see its loader).
 'use strict';
 
-var setupPage = 'welcome';   // the first-run pages: 'welcome', then 'plan'
-
-// The welcome and the plan stand where the old walkthrough did (same rules for when they show).
+// The start page: what is coming, in three parts, and one button. The first time, or before a new
+// calibration (from the hub). It stands where the old walkthrough did (same rules for when it shows).
 function renderSetupIntro(show) {
   setHidden('setupIntro', !show);
   if (!show) return;
-  var connected = state.conn === 'connected';
-  if (state.homeWalk) setupPage = 'plan';   // "Start over": straight to the plan
-  setHidden('suWelcome', setupPage !== 'welcome');
-  setHidden('suPlan', setupPage !== 'plan');
-  $('suConn').textContent = connected ? 'Bridge connected' : 'Bridge not connected';
-  $('suConn').className = 'su-conn' + (connected ? ' on' : '');
+  var connected = state.conn === 'connected', again = !!state.homeWalk, same = sameSpot();
+  function txt(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+  txt('suPlanT', !again ? 'Let’s teach the bridge your bike' : state.movedStart ? 'Start over in the new spot' : 'Calibrate again');
+  txt('suPlanP', again ? 'About 15 minutes. What you have now stays until part 2 is done.' : 'About 15 minutes on the bike. After part 2 you can stop and ride.');
+  txt('suReadyMin', same ? '1 min' : '2 min');
+  txt('suReadyText', same ? 'Learn your pedalling, one slow sweep of the lever.' : 'Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.');
   $('suStart').disabled = !connected || !state.s;
-  $('suStart').textContent = connected ? 'Start part 1' : 'Connect the bridge first';
+  txt('suStart', connected ? 'Start part 1' : 'Connect the bridge first');
   setHidden('suPart3', !!state.s && !state.v32);   // (a bridge without a down pass)
-  var up = pressPreferred() ? 'Gear 1 to 24. One tap at each.' : 'Gear 1 to 24. Hold each until it saves.';
-  if ($('suUpText').textContent !== up) $('suUpText').textContent = up;
-  setHidden('suBackHome', !(state.homeWalk && !!(state.s && state.s.flags.V)));   // (#104: also before the hub's re-read)
+  txt('suUpText', pressPreferred() ? 'Gear 1 to 24. One tap at each.' : 'Gear 1 to 24. Hold each until it saves.');
+  setHidden('suNotNow', again);
+  setHidden('suBackHome', !(again && !!(state.s && state.s.flags.V)));   // (#104: also before the hub's re-read)
 }
+// "Calibrate again": the bridge is where it was and has a calibration from there, so its spot needn't be
+// checked first (the sweep still says so if the signal is weak)
+function sameSpot() { return !!(state.homeWalk && !state.movedStart && state.v33 && state.s && state.s.flags.V); }
+
+// Has this phone been through the taps once (a whole up pass)? Then the card that explains them stays away.
+var TAPS_KEY = 'm3bridge.taps';
+function tapsKnown() { try { return localStorage.getItem(TAPS_KEY) === '1'; } catch (e) { return false; } }
+function setTapsKnown() { try { localStorage.setItem(TAPS_KEY, '1'); } catch (e) {} }
 
 // The intro card before part 2 (press mode: nothing is saved until the first tap, so the board can wait)
 function chapterUpDue(s) {
   return !!s && isV33() && s.cal === 1 && s.flow === 4 && s.step === 0 && s.pass === 'u' && !state.points.length &&
-    !!s.flags.T && !s.flags.I && !state.learnFailed && !state.chapterUpSeen;
+    !!s.flags.T && !s.flags.I && !state.learnFailed && !state.chapterUpSeen &&
+    (!tapsKnown() || !!(state.survey && state.survey.verdict && state.survey.verdict !== 'ok'));   // (a rider who has done it before starts at gear 1, unless the sweep went badly)
 }
 
 // A sweep the bridge wasn't happy with (Z verdict): said here, where the rider stops to read, before

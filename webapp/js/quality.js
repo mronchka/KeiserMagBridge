@@ -248,7 +248,7 @@ function homeListShown() {
   // #65: a drop: keep showing it (its buttons are off until the link is back)
   return (state.conn !== 'connected' || !state.s) && !!state.homeShownBefore && !state.place && !state.check && !calRunning(state.s);   // (#77: until the first status line)
 }
-function calibrateAgain() { state.movedStart = false; state.homeWalk = true; state.homeSel = 0; onbIdx = 0; setupPage = 'plan'; state.sheetGear = 0; render(); }   // (#80: from page 1; Setup: the plan)
+function calibrateAgain() { state.movedStart = false; state.homeWalk = true; state.homeSel = 0; onbIdx = 0; state.sheetGear = 0; render(); }   // (#80: from page 1; Setup: the plan)
 
 var gearListKey = '';
 function renderGearList() {

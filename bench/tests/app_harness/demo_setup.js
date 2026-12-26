@@ -20,13 +20,9 @@ function check(name, ok, detail) {
     M3.demoConnect();
     await until(() => st.captureMode === 'press', 6);
     app.win.showView('cal'); M3.render();
-    check('Setup, first run: the welcome', !$('setupIntro').hidden && !$('suWelcome').hidden && $('suPlan').hidden && $('onb').hidden);
-    $('suGo').click();
-    check('Get started: the plan, three parts, part 3 recommended', !$('suPlan').hidden && $('suWelcome').hidden && !$('suPart3').hidden &&
-      /One tap at each/.test($('suUpText').textContent), $('suUpText').textContent);
-    $('suBack').click();
-    check('...Back: the welcome again', !$('suWelcome').hidden);
-    $('suGo').click();
+    check('Setup, first run: one start page with the three parts, part 3 recommended', !$('setupIntro').hidden && !$('suPart3').hidden && $('onb').hidden &&
+      /teach the bridge/.test($('suPlanT').textContent) && /One tap at each/.test($('suUpText').textContent) && !$('suNotNow').hidden && $('suBackHome').hidden,
+      $('suPlanT').textContent + ' / ' + $('suUpText').textContent);
     $('suStart').click();
     await app.advance(1);
     check('Start part 1: the bridge\'s spot (part 1 of 3)', !!st.place && /PART 1 OF 3/.test($('crumbT').textContent), $('crumbT').textContent);

@@ -536,6 +536,7 @@ function onK(p) {
   if (r.ok && !r.edit && flowAt === 4 && !state.learnFailed) {
     r.down = -1;             // the down pass hasn't started yet: nothing to say about it
     state.upSaved = true;
+    if (sNow && sNow.flags.T) setTapsKnown();
     state.fixHold = true;    // flagged gears wait until the down pass is done (or Later)
     setFlowRecord({ downDone: false, checkDone: false });
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } catch (e) {}
