@@ -338,6 +338,10 @@ main {
 .disc[role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 50%; }
 .disc.press .face { stroke: var(--accent); stroke-width: 4; }
 .disc.press .turns { color: var(--accent); font-size: min(.95rem, 7cqw); margin-top: 3cqw; }   /* (scales with the circle) */
+/* a tap the bridge refused: amber, so it doesn't look like the tap was missed */
+.disc.refused .face { stroke: var(--warn); stroke-width: 7; }
+.disc.refused .turns { color: var(--warn); }
+#calActive:has(.disc.refused) #calHead { color: var(--warn); }
 .disc > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .disc .face { fill: var(--surface); stroke: var(--line); stroke-width: 3; transition: fill .3s, stroke .3s; }
 .disc .arc { fill: none; stroke: var(--surface2); stroke-width: 8; stroke-linecap: round; transition: stroke .25s; }

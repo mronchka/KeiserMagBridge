@@ -284,6 +284,10 @@ function renderCal() {
         : 'Keep pedalling. When the console shows ' + pGear + ', tap the circle';
     }
   }
+  // a refused tap changes the heading and the circle, not just the note under them: the board makes no
+  // sound for it, and the same blue circle again looks like the tap never counted
+  if (refused && look === 'grey') head = gStage === 1 || gStage === 3 ? 'Not there yet' : 'Not saved yet';
+  else refused = false;
   $('calHead').textContent = head;
   $('calSub').textContent = sub;
 
@@ -302,7 +306,7 @@ function renderCal() {
       : down
         ? '<b>Gear ' + pGear + ' was saved a little too far down.</b> Shift UP into gear ' + (pGear + 1) + ', then back down to where the console first shows gear ' + pGear + '.'
         : '<b>Gear ' + pGear + ' was saved a little too far up.</b> Shift DOWN into gear ' + (pGear - 1) + ', then back up to where the console first shows gear ' + pGear + '.';
-  } else if (refused) {
+  } else if (refused) {   // (why, under the heading)
     // [v3.4] N,notmoved after a tap: the turns sat where the gear before was saved
     var before = down || pass === 'rd' ? pGear + 1 : pGear - 1;
     bt = gStage === 1 || gStage === 3 ? 'Not in gear ' + gw.num + ' yet: shift ' + (gStage === 1 ? 'down' : 'up') + ' a little more, then tap again.'
@@ -331,7 +335,7 @@ function renderCal() {
   // disc
   $('disc').className = 'disc' + (look === 'blue' ? ' blue' : look === 'green' ? ' green' : look === 'amber' ? ' amber' : look === 'learn' ? ' learn' : look === 'paused' ? ' paused' : '') +
     ((flash || bFlash) && look === 'green' ? ' pop' : '') + (mustPass && look === 'grey' ? ' back' : '') +
-    (pressMode && !mustPass && !topStep && look === 'grey' ? ' press' : '');
+    (pressMode && !mustPass && !topStep && look === 'grey' ? ' press' : '') + (refused ? ' refused' : '');
   // [v3.4] where a tap counts: waiting at a gear, measuring (a new tap starts again), paused
   // (also during "Got it": a quick tap for the next gear counts, as on the board)
   state.discTap = pressMode && !mustPass && !topStep && connected && (look === 'grey' || look === 'blue' || look === 'paused' || look === 'green');
@@ -346,7 +350,7 @@ function renderCal() {
   setHidden('discCrank', look !== 'learn');
   var tapHint = state.discTap && look === 'grey';
   setHidden('discTurns', look !== 'learn' && !tapHint);
-  var tapText = gw ? gw.tap : 'Tap to save';
+  var tapText = refused ? 'Tap again' : gw ? gw.tap : 'Tap to save';
   if (tapHint && $('discTurns').textContent !== tapText) $('discTurns').textContent = tapText;
   if (showNum) {
     if (confirming) {
