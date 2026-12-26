@@ -18,15 +18,24 @@ function rideGear() {
   return rideCalibrated() ? state.lastGear : 0;
 }
 
+function rideChip(id, on, yes, no) {
+  setChip(id, on);
+  var t = on ? yes : no;
+  if ($(id + 'Text').textContent !== t) $(id + 'Text').textContent = t;
+}
+
 function renderRide() {
   var s = state.s, stale = isStale(), connected = state.conn === 'connected';
   var gearEl = $('gear'), note = $('gearNote'), goCal = $('goCal');
   // Late S lines never change what is shown: the last values stay, with a small note.
   var f = s ? s.flags : {};
   var calibrated = rideCalibrated();
-  setChip('chipP', !!f.P);
-  setChip('chipZ', !!f.Z);
-  setChip('chipV', calibrated);
+  $('view-ride').classList.toggle('nolink', !connected);
+  // each says its state in words, not only by its colour
+  setHidden('chipP', !f.P && !!s && s.src === 'B');   // (cadence comes from the crank magnet: no pod needed)
+  rideChip('chipP', !!f.P, 'Pod ✓', 'No pod');
+  rideChip('chipZ', !!f.Z, 'Zwift ✓', 'Zwift not connected');
+  rideChip('chipV', calibrated, 'Calibrated ✓', 'Not calibrated');
   setHidden('chipS', !f.S);
   setHidden('chipH', !f.H);
   setHidden('chipG', !f.G);
@@ -42,7 +51,9 @@ function renderRide() {
   if (!s) {
     gearEl.textContent = '--';
     gearEl.classList.add('dim');
-    note.textContent = connected ? 'Waiting for data' : 'Not connected';
+    // (the board has its own link to Zwift: losing the phone doesn't stop the ride)
+    note.textContent = connected ? 'Waiting for data'
+      : state.dropS && state.dropS.flags.Z ? 'Zwift has its own link to the bridge, so your ride may still be going. Check the iPad.' : 'Not connected';
     $('watts').textContent = '--'; $('cad').textContent = '--'; $('res').textContent = '--';
     return;
   }
@@ -53,7 +64,7 @@ function renderRide() {
   var cs = $('cadSrc');
   setHidden('cadSrc', !s.src);
   cs.className = 'src' + (s.src && !s.pedalling ? ' off' : '');
-  cs.textContent = !s.src ? '' : !s.pedalling ? 'not pedalling' : s.src === 'B' ? 'from crank magnet' : 'from Wahoo pod';
+  cs.textContent = !s.src ? '' : !s.pedalling ? 'not pedalling' : s.src === 'B' ? 'crank magnet' : 'Wahoo pod';
 
   var gearNow = rideGear();
   if (transferActive()) {

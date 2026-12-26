@@ -53,13 +53,13 @@
   <!-- RIDE -->
   <section class="view" id="view-ride" aria-label="Ride">
     <div class="chips" id="chips">
-      <span class="chip" id="chipP"><span class="k">P</span>Pod</span>
-      <span class="chip" id="chipZ"><span class="k">Z</span>Zwift</span>
-      <span class="chip" id="chipV"><span class="k">V</span>Calibrated</span>
-      <span class="chip bad" id="chipS" hidden><span class="k">S</span>Saturated</span>
-      <span class="chip warn" id="chipH" hidden><span class="k">H</span><span id="chipHText">Off-path hold</span></span>
-      <span class="chip bad" id="chipG" hidden><span class="k">G</span>Recording</span>
-      <span class="chip warn" id="chipY" hidden><span class="k">Y</span>Sending recording</span>
+      <span class="chip" id="chipP" hidden><span id="chipPText">Pod</span></span>
+      <span class="chip" id="chipZ"><span id="chipZText">Zwift</span></span>
+      <span class="chip" id="chipV"><span id="chipVText">Calibrated</span></span>
+      <span class="chip bad" id="chipS" hidden>Saturated</span>
+      <span class="chip warn" id="chipH" hidden><span id="chipHText">Off-path hold</span></span>
+      <span class="chip bad" id="chipG" hidden>Recording</span>
+      <span class="chip warn" id="chipY" hidden>Sending recording</span>
     </div>
     <div class="gear-wrap">
       <div class="gear-ring">
@@ -219,7 +219,7 @@
       <!-- #69: the link dropped while calibrating: the bridge keeps its place -->
       <div class="card" id="calLost" hidden role="status">
         <h2 style="margin:0" id="calLostT">Calibration paused</h2>
-        <p class="small muted" style="margin:6px 0 0" id="calLostP">The connection to the bridge dropped. Reconnect: the bridge has kept your place, and the calibration carries on from there.</p>
+        <p class="small muted" style="margin:6px 0 0" id="calLostP">The connection to the bridge dropped. Reconnect within 5 minutes: the bridge keeps your place that long, and the calibration carries on from there.</p>
       </div>
       <!-- #85: a calibrated bridge whose calibration this page hasn't read yet -->
       <div class="card" id="calReading" hidden role="status">

@@ -112,7 +112,7 @@ function renderCal() {
     var lr = state.dropS && redoPass(state.dropS.pass);
     var lt = lr ? 'Redo paused' : 'Calibration paused';
     if ($('calLostT').textContent !== lt) $('calLostT').textContent = lt;
-    var lp = 'The connection to the bridge dropped. Reconnect: the bridge has kept your place, and the ' + (lr ? 'redo' : 'calibration') + ' carries on from there.';
+    var lp = 'The connection to the bridge dropped. Reconnect within 5 minutes: the bridge keeps your place that long, and the ' + (lr ? 'redo' : 'calibration') + ' carries on from there.';
     if ($('calLostP').textContent !== lp) $('calLostP').textContent = lp;
   }
   // #85: the bridge says it is calibrated and the page is reading that calibration (at most 3 tries)

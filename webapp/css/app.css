@@ -211,6 +211,11 @@ main {
 .chip.warn { color: var(--warn); background: var(--warn-bg); border-color: var(--warn); }
 .chip.bad { color: var(--bad); background: var(--bad-bg); border-color: var(--bad); }
 .chip[hidden] { display: none; }
+/* holding a gear or saturated implies calibrated: one row of chips, so the gear doesn't jump down when one appears */
+.chips:has(#chipH:not([hidden])) #chipV, .chips:has(#chipS:not([hidden])) #chipV { display: none; }
+/* no link: the Connect card and the ring say it; chips and tiles would only show blanks */
+#view-ride.nolink .chips, #view-ride.nolink .tiles { display: none; }
+.gear-note { max-width: 100%; }
 
 .gear-wrap {
   flex: 1 0 auto;
@@ -224,7 +229,7 @@ main {
 /* The gear sits in a ring (same motif as the calibration circle): blue while riding,
    grey when stopped or not calibrated, amber while holding the last good gear. */
 .gear-ring {
-  --ring: min(68vw, 40vh, 340px);
+  --ring: min(80vw, 40vh, 360px);
   width: var(--ring); height: var(--ring); border-radius: 50%;
   border: 8px solid var(--accent); background: var(--surface);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -234,7 +239,7 @@ main {
 .gear-ring:has(.gear.hold) { border-color: var(--warn); }
 .gear-label { font-size: .85rem; font-weight: 600; letter-spacing: .14em; color: var(--muted); }
 .gear {
-  font-size: calc(var(--ring) * .5);
+  font-size: calc(var(--ring) * .56);
   line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -253,12 +258,12 @@ main {
 .gear-note.warn { color: var(--warn); background: var(--warn-bg); }
 .gear-note.bad { color: var(--bad); background: var(--bad-bg); }
 
-.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.tile { background: var(--surface); border: 1px solid transparent; border-radius: var(--radius); padding: 12px 10px 14px; text-align: center; min-width: 0; }
-.tile .v { font-size: clamp(1.9rem, 9.5vw, 3.2rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.tiles { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 10px; }   /* watts can be 4 digits */
+.tile { background: var(--surface); border: 1px solid transparent; border-radius: var(--radius); padding: 12px 4px 14px; text-align: center; min-width: 0; }
+.tile .v { font-size: clamp(1.9rem, 11.5vw, 3.6rem); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .tile .u { font-size: .85rem; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
 .stale .v, .stale.gear { opacity: .35; }
-.tile .src { font-size: .78rem; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+.tile .src { font-size: .78rem; font-weight: 600; color: var(--muted); margin-top: 2px; line-height: 1.35; white-space: nowrap; }
 .tile .src.off { color: var(--warn); }
 
 /* ---------- calibrate ---------- */
