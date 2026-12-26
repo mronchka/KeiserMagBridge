@@ -412,6 +412,25 @@ The last row is `test_v36.py` A3. On the two real calibrations with a down pass,
 
 **Compile:** 230 kB flash (28 %), 163 kB RAM (68 %).
 
+## v3.7 (2026-12-26, compiled, NOT uploaded; v3.5 is on the board)
+
+v3.6 plus the "board moved" warning, so there is one version to flash. Specification: `bench/PROTOCOL.md`, "v3.7 additions". The v3.6 and v3.5 files stay in `KeiserMagBridge_v3_6/release/`.
+
+**Tested on the PC with the sketch's own code** (`test_v37_drift.py`): calibrated from the real 2026-10-16 v3.2b recording, then given two real rides recorded at the same spot.
+
+| Ride | As recorded | Turned 1° | Turned 3°, 5°, 10° | Pulses 12 % smaller or larger |
+|---|---|---|---|---|
+| 10-16 morning | good | good | asks for a check | asks for a check |
+| 10-15 | good (one bad block, no request) | good | asks for a check | asks for a check |
+
+Gear, watts and cadence lines, and the stored calibration, are identical to v3.6's in the same replays.
+
+**What this doesn't show:** the turns were made by rotating real recordings, a slide only by scaling the pulses. Both rides are from one spot, not the one in use since 10-25, and there are only two of them. So the limits are a first guess. `#C,lim` changes them without flashing, and the numbers of every block are in the phone's Console and in the USB log.
+
+**A Diagnose recording doesn't help set the limits:** it is made at 25 Hz, which blurs the pulses. One real block thinned to 25 Hz read 2.2° with no movement, against 1.2° at most at 50 Hz.
+
+**Compile:** 241 kB flash (29 %), 178 kB RAM (74 %).
+
 ## Next session
 
 1. Mount the board in its 3D-printed case at a new spot, on the flywheel side of the resistance unit and away from the drive pulley's magnet path. Use the paperclip trick to find the magnet.

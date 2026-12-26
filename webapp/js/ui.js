@@ -57,6 +57,7 @@ function render() {
   renderRideCheck();
   renderGearList();
   renderGearSheet();
+  renderDrift();
   renderBadge();
 }
 

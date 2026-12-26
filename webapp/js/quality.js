@@ -305,7 +305,7 @@ function renderGearList() {
   var reading = !!gl.home && connected && !state.homeRead;   // #75: the last list shown, while the bridge's is read
   var live = connected && !reading;
   var key = JSON.stringify(qualityLevels(q)) + '|' + gl.sel + '|' + edges.length + '|' + connected + '|' + JSON.stringify(gl.improved || '') + '|' + !!gl.home + '|' + !!gl.checked + '|' + reading + '|' + (gl.redone || 0) +
-    '|' + (state.sheetGear || 0) + '|' + JSON.stringify(state.keptEdges || {}) + '|' + !!(flowRecord() || {}).checked + '|' + (state.hubNote || '') + '|' + JSON.stringify(state.guessed || {});
+    '|' + (state.sheetGear || 0) + '|' + JSON.stringify(state.keptEdges || {}) + '|' + !!(flowRecord() || {}).checked + '|' + (state.hubNote || '') + '|' + JSON.stringify(state.guessed || {}) + '|' + JSON.stringify(driftRow()) + (state.drift ? state.drift.state : '');
   if (key === gearListKey) return;
   gearListKey = key;
   var lead = gl.redone ? ((state.guessed || {})[gl.redone] ? 'Gear ' + gl.redone + ': the bridge\u2019s best guess is in use. ' : 'Gear ' + gl.redone + ' redone. ')

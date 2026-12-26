@@ -164,6 +164,17 @@ A v3.6 bridge (`E,ok,v3.6`) merges the two passes and averages repeated readings
 
 `&v36=1` tries the page's side of this in the simulator; it does not simulate the merging itself.
 
+### With firmware v3.7: has the bridge moved?
+
+A v3.7 bridge (`E,ok,v3.7`) compares the crank magnet's signal with the calibration's while you ride and sends `B` lines (`js/drift.js`). The page only shows them; no gear or watt changes.
+
+- **Ride** shows a card when the bridge asks for a check ("Has the bridge moved?", Check now / Later) and after a failed one ("The bridge has moved", Go to Setup / Later).
+- **The quick check** is a sheet: lever all the way down, 10 pedal turns, then the answer. It says so when the lever wasn't down, when there weren't enough steady turns, and when the link dropped.
+- **Setup** has a row for it at any time. It moves to the top when the bridge asks; after "moved" the main button there is a new calibration in the new spot.
+- **Console** logs each comparison's numbers. `#C,lim` shows the limits.
+
+`&v37=1` tries it in the simulator: `&moved=1` the bridge has moved, `&moved=0` it asks but hasn't, `&moved=up` the lever isn't down the first time.
+
 ## Saved runs and export
 
 Calibrations and diagnostic recordings are kept in this browser's storage on the phone (up to about 4 MB; when it is full the oldest are removed and the page says so). They are listed under **More › Saved runs**. Each one has:
@@ -239,4 +250,5 @@ Extra options, added after `?demo=1`:
 - `node bench/tests/app_harness/demo_v34_press.js`: a v3.4 bridge in press mode. It checks `#V` / `#A,press`, the tappable circle, Measuring…, a tap too early and the second tap, Undo tap, nothing saving by itself, the switch back to auto, and a v3.3 bridge refusing `#V` quietly.
 - `node bench/tests/app_harness/demo_v35_gear.js`: a v3.5 bridge redoing gear 10 by four taps. It checks the circle at each stage, a tap too early, the points kept until the bridge saves, a stage back, a cancel, gear 1, Improve with `#R,g`, and `#H` following the Console tab.
 - `node bench/tests/app_harness/demo_journeys.js`: setup and Improve as whole journeys, then `&v36=1`.
+- `node bench/tests/app_harness/demo_v37_moved.js`: the moved-board card, the quick check and each way it can end, Setup's row, damaged lines, a dropped link, and a v3.6 bridge that shows none of it.
 - `node bench/tests/app_harness/demo_setup.js`: Setup's start page and part 2 card with the simulator; the hub's status and rows; a gear's sheet (verdict, ruler, best guess) and its Redo / best guess / check buttons.

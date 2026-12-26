@@ -37,7 +37,7 @@ function onNotify(ev) {
 // ===================================================================
 // Line parser
 // ===================================================================
-var MACHINE_RE = /^([SCKAUQGMYDLNWPFEXZJ]),/;
+var MACHINE_RE = /^([SCKAUQGMYDLNWPFEXZJB]),/;
 
 function handleLine(raw) {
   var line = raw;
@@ -93,6 +93,7 @@ function handleLine(raw) {
       case 'E': ok = onE(parts); break;
       case 'X': ok = onX(parts); break;
       case 'Z': ok = onZ(parts); break;
+      case 'B': ok = onB(parts); break;   // [v3.7] has the bridge moved?
       case 'J': ok = true; break;   // [v3.3] echo of our #J (gear check results), for the USB log
     }
   } catch (e) { console.warn('parse error', line, e); ok = false; }
@@ -726,14 +727,16 @@ function onE(p) {
   // [v3.4] the firmware version (#V) and the capture mode (#A): not edits
   var vm = kind === 'ok' ? /^v3\.(\d+)$/.exec(text) : null;
   if (vm) {
-    state.v34 = +vm[1] >= 4; state.v35 = +vm[1] >= 5; state.v36 = +vm[1] >= 6; state.vAskedAt = 0;
+    state.v34 = +vm[1] >= 4; state.v35 = +vm[1] >= 5; state.v36 = +vm[1] >= 6; state.v37 = +vm[1] >= 7; state.vAskedAt = 0;
     logLine('Firmware ' + text + '.', 'sys');
     if (state.v34) sendCmd('#A,' + capturePref());
     if (state.v35) sendCmd('#H,' + (state.view === 'console' ? 1 : 0));   // [v3.5] the bridge's own text only while the Console is open
+    if (state.v37) sendCmd('#C');   // [v3.7] has it moved? (B)
     render();
     return true;
   }
   if (kind === 'ok' && /^text,(on|off)$/.test(text)) return true;   // [v3.5] #H
+  if (driftOnE(kind === 'ok', text)) return true;                   // [v3.7] #C
   if (kind === 'ok' && /^capture,(press|auto)$/.test(text)) {
     state.captureMode = text.split(',')[1];
     logLine(state.captureMode === 'press' ? 'Press to capture: tap the circle at each gear.' : 'Auto-capture: each gear saves by itself.', 'sys');

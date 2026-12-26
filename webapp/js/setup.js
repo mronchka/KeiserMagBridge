@@ -82,7 +82,9 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
   if ($('glStatus').innerHTML !== html) $('glStatus').innerHTML = html;
   var redoList = [];
   for (var g = 1; g <= GEARS; g++) if (q[g].level && q[g].edges.some(function (e) { return !(state.keptEdges || {})[e.pass + e.point]; })) redoList.push(g);
-  var rows = [];
+  var rows = [], moved = state.v37 && !!state.drift && state.drift.state === 'moved', dr = driftRow();   // [v3.7]
+  if (moved) rows.push({ act: 'moved', t: 'Calibrate in the new spot', s: 'The bridge has moved · about 15 min' });
+  else if (dr && state.drift.state === 'check') { rows.push(dr); dr = null; }
   var stale = !noDown && !partDown && state.v36 && (flowRecord() || {}).downDone === false;   // [v3.6] a new up pass on the old down points
   if (stale) rows.push({ act: 'down', t: 'Back down through the gears', s: 'About 5 min · one more reading coming down' });
   else if (noDown) rows.push({ act: 'down', t: 'Back down through the gears', s: 'About 5 min · recommended' });
@@ -96,8 +98,9 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
     rows.push({ act: 'refine', t: 'Refine the middle gears', s: 'One more reading of ' + rf.slice(0, -1).join(', ') + ' and ' + rf[rf.length - 1] + ' · ' + rf.length * 4 + ' taps' });
   }
   rows.push({ act: 'check', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
+  if (dr) rows.push(dr);
   rows.push({ act: 'again', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
-  rows.push({ act: 'moved', t: 'Moved the bridge? Start over', s: 'About 15 min' });
+  if (!moved) rows.push({ act: 'moved', t: 'Moved the bridge? Start over', s: 'About 15 min' });
   var connected = state.conn === 'connected' && !!state.homeRead;
   // what helps most is the page's one main button (the way down, or the gears to fix); the rest is a plain list
   var main = rows[0].act !== 'check' && rows[0].act !== 'refine' ? rows.shift() : null, off = connected ? '' : ' disabled';
@@ -113,6 +116,7 @@ function setupHubAct(act) {
   else if (act === 'refine') startRefine();
   else if (act === 'down') sendDownCmd();
   else if (act === 'check') { state.gearList = null; startGearCheck(); if (state.check) state.check.fromHub = true; }
+  else if (act === 'drift') startDriftCheck();
   else if (act === 'again') calibrateAgain();
   else if (act === 'moved') { calibrateAgain(); state.movedStart = true; }
   render();

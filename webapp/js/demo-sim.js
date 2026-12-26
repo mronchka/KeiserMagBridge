@@ -78,7 +78,7 @@ function Simulator(startCalibrated) {
   }
   function out(line) {
     if (!connected) return;
-    if (!textOn && line && !/^[SCKAUQGMYDLNWPFEXZJT],/.test(line)) return;   // [v3.5] #H,0
+    if (!textOn && line && !/^[SCKAUQGMYDLNWPFEXZJTB],/.test(line)) return;   // [v3.5] #H,0
     enqueueText(line + '\r\n');
   }
   function jitter(a) { return (Math.random() * 2 - 1) * a; }
@@ -310,9 +310,28 @@ function Simulator(startCalibrated) {
 
   function beginCapture() { cal = 2; capT = 2; if (DEMO_V32) stab = 100; pressArmed = false; pressRefused = false; }
 
+  // [v3.7] the moved-board check (&moved=1 / 0 / up): asks 12 turns into the ride
+  var driftSt = 'wait', driftN = 0, driftTurns = 0, downOn = false, downN = 0, downTries = 0;
+  function driftOut() {
+    var bad = driftSt === 'check' || driftSt === 'moved';
+    out('B,' + driftSt + ',1,' + driftN + (bad ? ',3.8,0.3,0.5,0.2,5.0,to' : driftN ? ',0.6,0.3,-0.1,-0.3,1.0,-' : ',0.0,0.0,0.0,0.0,0.0,-'));
+  }
+  function driftTurn() {
+    if (cal !== 0 || !calValid) { driftTurns = 0; return; }
+    if (downOn) {
+      if (++downN < 10) { out('B,down,go,' + downN + ',0'); return; }
+      downOn = false;
+      if (DEMO_MOVED === 'up' && !downTries++) { out('B,down,notdown,10,53.7'); return; }
+      driftSt = DEMO_MOVED === '1' ? 'moved' : 'passed';
+      out('B,down,' + (driftSt === 'moved' ? 'moved' : 'ok') + ',10,' + (driftSt === 'moved' ? '9.4' : '0.3'));
+      driftOut();
+    } else if (++driftTurns === 12 && driftSt === 'wait') { driftN = 2; driftSt = DEMO_MOVED === null ? 'good' : 'check'; driftOut(); }
+  }
+
   // [v3] one detected pedal turn
   function onTurn(period) {
     turnMs += period;
+    if (DEMO_V37) driftTurn();
     if (tStream) {
       var p = PATH[Math.max(0, Math.min(24, gear - 1))];
       out(['T', turnMs, period, (p[0] + jitter(0.2)).toFixed(1), (p[1] + jitter(0.2)).toFixed(1), (p[2] + jitter(0.2)).toFixed(1),
@@ -401,6 +420,7 @@ function Simulator(startCalibrated) {
     out('Back down through the gears: move the lever DOWN to where the console FIRST shows gear ' + step + '.');
   }
   function saveAll(human) {
+    if (DEMO_V37) { driftSt = 'wait'; driftN = driftTurns = 0; driftOut(); }   // (a new reference)
     cal = 0; step = 0; stab = 0; calValid = true; passName = '-'; redoInfo = null; flowStep = 0;
     out(human || 'Calibration complete: 25 points, span 146.0 µT, smallest step 3.8 µT at gear 6.');
     out('K,1,146.0,3.8,6,saved');
@@ -518,13 +538,22 @@ function Simulator(startCalibrated) {
       startDown();
       return;
     }
-    if (k === 'V' && DEMO_V34) { out(DEMO_V36 ? 'E,ok,v3.6' : DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
+    if (k === 'V' && DEMO_V34) { out(DEMO_V37 ? 'E,ok,v3.7' : DEMO_V36 ? 'E,ok,v3.6' : DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
     if (k === 'H' && DEMO_V35) { textOn = a[1] !== '0'; out('E,ok,text,' + (textOn ? 'on' : 'off')); return; }   // [v3.5]
     if (k === 'A' && DEMO_V34) {
       if (a[1] === 'press') { press = true; auto = false; pressArmed = false; }
       else if (a[1] === 'auto') { press = false; auto = true; pressArmed = false; }
       else { out('E,fail,press or auto'); return; }
       out('E,ok,capture,' + (press ? 'press' : 'auto'));
+      return;
+    }
+    if (k === 'C' && DEMO_V37) {   // [v3.7] has the bridge moved?
+      if (!pass) driftOut();
+      else if (pass === 'x') { if (downOn) { downOn = false; out('B,down,stopped,' + downN + ',0.0'); } out('E,ok,check stopped'); }
+      else if (pass !== 'down') out('E,fail,unknown command');
+      else if (cal !== 0) out('E,fail,busy calibrating');
+      else if (!calValid) out('E,fail,needs a saved calibration made while pedalling');
+      else { downOn = true; downN = 0; out('E,ok,check'); }
       return;
     }
     if (k === 'X') { out('E,ok,cleared'); return; }

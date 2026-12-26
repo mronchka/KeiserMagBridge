@@ -878,3 +878,20 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }
+
+/* ---------- [v3.7] has the bridge moved? the card on Ride, and the quick check ---------- */
+.drift-card { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; padding: 14px 16px 8px; border-radius: var(--radius); background: var(--surface); }
+.drift-card b { font-size: 1.05rem; }
+.drift-card p { margin: 2px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.35; }
+.drift-btns { display: flex; align-items: center; gap: 8px; }
+.drift-btns .btn { flex: 1; min-height: 48px; }
+#view-ride:has(#driftCard:not([hidden])) .gear-ring { --ring: min(300px, 78vw, max(170px, calc(100vh - 480px))); }
+#view-ride:has(#driftCard:not([hidden])) .gear-note { min-height: 0; }
+#view-ride:has(#driftCard:not([hidden])) .gear-wrap { gap: 2px; }
+.ds h2 { margin: 0; font-size: 1.7rem; line-height: 1.15; letter-spacing: -.02em; text-wrap: balance; }
+.ds-count { padding: 10px 0 14px; }
+.ds-n { font-size: 3.4rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ds-n small { font-size: 1.05rem; font-weight: 500; color: var(--muted); }
+.ds-bar { height: 10px; margin-top: 12px; border-radius: 5px; background: var(--surface2); overflow: hidden; }
+.ds-bar > i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--ok); transition: width .3s var(--ease); }
+@media (orientation: landscape) and (max-height: 500px) { #view-ride .drift-card { grid-column: 1 / -1; flex-direction: row; align-items: center; margin: 0; padding: 6px 14px; } #view-ride .drift-card > div:first-child { flex: 1; } .drift-btns .btn { white-space: nowrap; } }

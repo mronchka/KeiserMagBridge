@@ -1,15 +1,15 @@
 # Handoff: Keiser M3 Bridge (2026-12-26)
 
-For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions") and the v3.6 part of `bench/NOTES.md`.
+For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" and "v3.7 additions") and the v3.6 and v3.7 parts of `bench/NOTES.md`.
 
-**Work on branch `claude/project-thread-jywxjf`.** It is `fix/review-2026-12-26` plus page build v3.6-2026-12-26.4 (small fixes, see "Not done"). It holds everything below: firmware v3.6, the reworked page and this file. `main` does not.
+**Work on branch `claude/project-thread-jywxjf`.** It holds everything below: firmware v3.7, the page with its new look (build v3.7-2026-12-26.1) and this file. It contains `fix/review-2026-12-26` and `claude/project-thread-b4kguk` (the new look). `main` does not.
 
 ## In short
 - A CLUE board (nRF52840) reads the bike's magnets, works out gear and cadence, and sends power to Zwift on an iPad. A phone page (Web Bluetooth, used in Bluefy on the iPhone) does setup, calibration and diagnostics.
 - **On the bike as far as we know:** firmware v3.5. **Live page:** build v3.5-2026-10-27.1, from `main`.
-- **Ready but never run on the board or an iPhone:** firmware v3.6 and page build v3.6-2026-12-26.4.
-- **Next step:** Mike flashes v3.6 and tries it on the bike. Then he decides whether the new page goes live.
-- **Open question to Mike:** put the new page live now, or after he has tried v3.6? My advice was to flash first. He hasn't answered.
+- **Ready but never run on the board or an iPhone:** firmware v3.7 (v3.6 plus the "board moved" warning) and page build v3.7-2026-12-26.1. v3.6 was never flashed; Mike asked for one flash with everything.
+- **Next step:** Mike flashes v3.7 and tries it on the bike. Then he decides whether the new page goes live.
+- **Open question to Mike:** put the new page live now, or after he has tried v3.7? My advice was to flash first. He hasn't answered.
 
 ## Where things are
 You don't need the claude.ai Project or the older chats; what matters from them is in this repo.
@@ -29,7 +29,7 @@ You don't need the claude.ai Project or the older chats; what matters from them 
 
 ## Mike's rules
 - He does the flashing.
-- Before changing the sketch: explain the change, keep a backup of the original, get his OK. (He gave it for v3.6.)
+- Before changing the sketch: explain the change, keep a backup of the original, get his OK. (He gave it for v3.6 and for the "board moved" warning. Warning only: no self-correction.)
 - The live page must not change without his OK. **Any push to `main` that touches `webapp/` publishes it.**
 - No cutting, splicing or tapping of Keiser's cables; the console must keep working. No soldering. No steel near the board.
 - He expects to keep tinkering with the page.
@@ -75,6 +75,7 @@ Issues #91 and #92; also #13. This took three rounds to fix.
 | Wireless update needs `#U` and then button A | Nobody nearby can restart the board over Bluetooth |
 | On v3.6 the page colours gears only from the bridge's `F` list | Raw gear widths don't repeat between runs, so "very narrow" was noise |
 | Improve is one pass up the lever, each gear once | Neighbours used to be added on the way |
+| The "board moved" check only warns, after two bad blocks and a lever-down check | Mike chose the warning alone. It must never change a gear or a watt |
 | The way the board faces doesn't matter | It must be firm, and must not move after calibrating |
 
 ## What v3.6 does in simulation
@@ -93,17 +94,18 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 
 ## What's left
 **On the bike, in this order**
-1. Flash: double-tap reset, drag `KeiserMagBridge_v3_6/release/KeiserMagBridge_v3_6.uf2` onto CLUEBOOT. The calibration should stay. To go back: `KeiserMagBridge_v3_5.uf2`, same folder.
-2. `#V` answers `E,ok,v3.6`. `p` says "passes merged" if there is a down pass.
+1. Flash: double-tap reset, drag `KeiserMagBridge_v3_7/release/KeiserMagBridge_v3_7.uf2` onto CLUEBOOT. The calibration should stay. To go back: `KeiserMagBridge_v3_6.uf2` or `KeiserMagBridge_v3_5.uf2` in `KeiserMagBridge_v3_6/release/`.
+2. `#V` answers `E,ok,v3.7`. `p` says "passes merged" if there is a down pass.
 3. Zwift and the phone connect together; then the Bluetooth checks above.
-4. A full up and down calibration, then redo one red gear. Do others change?
-5. Try the new page. Are the small hint lines readable while pedalling?
-6. The wireless update once: `#U`, button A within 20 s, then Nordic's DFU app with `KeiserMagBridge_v3_6_wireless.zip`.
+4. A full up and down calibration, then redo one red gear. Do others change? This calibration also saves the crank's pulses for the moved-board check ("Crank pulses saved…": each number should be 12 or more).
+5. Ride normally for 10 minutes or more. `#C` should say `B,good,1,...`. If it asks for a check with the board untouched, send the Console's "Moved-board check" lines; `#C,lim` widens the limits without flashing. Then, just before a planned recalibration, turn the board about 5° and see whether it notices.
+6. Try the new page. Are the small hint lines readable while pedalling?
+7. The wireless update once: `#U`, button A within 20 s, then Nordic's DFU app with `KeiserMagBridge_v3_7_wireless.zip`.
 
 **Then:** publish the page if Mike agrees (merge to `main`), and close the issues that are fixed.
 
 **Not done**
-- Review bug 7 (`docs/2026-12-26/review.md`): one line buffer shared between tasks in the firmware (it could mix lines, never seen). Needs Mike's OK, and best after v3.6 has been on the bike.
+- Review bug 7 (`docs/2026-12-26/review.md`): one line buffer shared between tasks in the firmware (it could mix lines, never seen). Needs Mike's OK, and best after v3.7 has been on the bike.
 - Done in page build v3.6-2026-12-26.4: bug 3 (reworded: "Leave it for now"; the bridge still uses its best guess for a flagged gear), bug 6, bug 8 (the Turns button is gone), the #3 mounting line, and plainer words when the pedalling can't be read (#42, part of #29).
 - #4: the sweep now has taps at both ends; the live travel ring needs firmware. #7 and #8: partly done.
 - A button on the page for the wireless update.
@@ -116,9 +118,9 @@ From the repo root (`py -3` on Windows):
 
 | Command | What it does |
 |---|---|
-| `python3 bench/tests/run_all.py` | All PC tests, 11 files, 2–3 min. All pass |
+| `python3 bench/tests/run_all.py` | All PC tests, 12 files, 2–3 min. All pass |
 | `python3 bench/tests/host_board.py` | The sketch's own C++ on the PC against the model, 8 scenarios, ~9 s. Needs g++ |
-| `node bench/tests/app_harness/<name>.js` | The page. 9 scripts pass; `replay_board_log.js` needs a log |
+| `node bench/tests/app_harness/<name>.js` | The page. 10 scripts pass; `replay_board_log.js` needs a log |
 | `py -3 bench/tests/hil_board_all.py COM3 --quick` | On the real board, ~4.5 min. **Erases the calibration**, but backs it up first and puts it back. New, not run yet |
 
 - A firmware change goes into both the sketch and `bench/tests/fw_model.py`; `host_board.py` shows if they differ.
@@ -132,9 +134,9 @@ Arduino's download servers were blocked; GitHub and the package registries worke
 - `Adafruit_LIS3MDL` 1.2.5, `Adafruit_BusIO` 1.17.4, `Adafruit_Sensor` 1.2.0, linked in `user/libraries`.
 - `CMSIS_5` 5.7.0. Its math library is a Git LFS placeholder: replace `CMSIS/DSP/Lib/GCC/libarm_cortexM4lf_math.a` with an empty archive (`arm-none-eabi-ar rcs`). The sketch doesn't use it.
 - `ctags` 5.8-arduino11 from source: rename `__unused__` in its files, build with `-std=gnu89 -fcommon`, put it in `data/packages/builtin/tools/ctags/5.8-arduino11/`.
-- `cli.yaml` with `directories: {data: T/data, user: T/user, downloads: T/data/staging}` (full paths), and `pip install adafruit-nrfutil`.
+- `cli.yaml` with `directories: {data: T/data, user: T/user, downloads: T/data/staging}` (full paths), and `pip install adafruit-nrfutil` (if its build fails, in a venv with `setuptools<70` and `--no-build-isolation`).
 
-Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_6 <output folder>`. It prints errors about missing indexes; "Sketch uses 230288 bytes" means it worked.
+Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_7 <output folder>`. It prints errors about missing indexes; "Sketch uses 240772 bytes" means it worked.
 
 ## Not in GitHub
 - **Mike's own calibration:** on the board, and in the phone's saved runs. Ask him to export it before anything that erases it.
@@ -150,4 +152,4 @@ Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_6 <output folder>`. It 
 | `app-refactor` | The page before this work; already contained |
 | `calibration-redesign-v3-1`, `product-page` | Older; not touched |
 
-The preview site is a separate repo, `mronchka/keisermagbridge-preview`. It still shows an October build.
+The preview site is a separate repo, `mronchka/keisermagbridge-preview`. Since 2026-12-26 it shows the new look (build v3.6-2026-12-26.5), without the "board moved" screens.

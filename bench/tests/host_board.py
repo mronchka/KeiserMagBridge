@@ -1,4 +1,4 @@
-"""The real sketch (C++) running on the PC, as a stand-in for the board (v3.6).
+"""The real sketch (C++) running on the PC, as a stand-in for the board (v3.7).
 
 Usage: python bench/tests/host_board.py            # every scenario: the sketch against the model
        python bench/tests/host_board.py B5.json    # one of them
@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import hil_replay as H  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
-SKETCH = os.path.join(ROOT, "KeiserMagBridge_v3_6", "KeiserMagBridge_v3_6.ino")
+SKETCH = os.path.join(ROOT, "KeiserMagBridge_v3_7", "KeiserMagBridge_v3_7.ino")
 
 
 def sketch_with_prototypes(path):

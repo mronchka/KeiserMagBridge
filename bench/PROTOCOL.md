@@ -657,6 +657,44 @@ The console switches lower coming down than going up. That gap changes smoothly 
 #B,load   -> E,ok,backup restored (USB only)
 ```
 
+## v3.7 additions [v3.7]
+
+Firmware `KeiserMagBridge_v3_7/`: v3.6 plus one thing, a warning when the board seems to have moved. `#V` answers `E,ok,v3.7`. Gear, watts, calibration and every other line are exactly v3.6's, and the calibration file is still format 6, so v3.6 and v3.5 can read it.
+
+### How it works
+
+- The crank magnet passes on every pedal turn and gives two pulses, one each way. **A calibration** saves them for five parts of the lever's travel (`keiser_drift.bin`, tied to that calibration). A redo or an edited point keeps them; `#M` and erasing forget them. Until one calibration is made with v3.7, only the distance from the calibrated path is checked.
+- **While riding**, every 60 turns with the lever still (43–171 rpm) are compared with them: how far both pulses have turned, their change in size, the change of the angle between them, and the distance off the path.
+- **Two bad blocks in a row** make the state `check`. One bad block does nothing.
+- **The quick check** (`#C,down`): lever all the way down, 10 still turns, compared with the stored bottom point (5 µT) and the pulses (limits × 1.5).
+
+### Lines
+
+```
+B,<state>,<ref>,<blocks>,<turn>,<size1>,<size2>,<angle>,<off>,<why>
+   state   wait (no block yet) | good | check (asks for the quick check) | moved | passed (quick check passed)
+   ref     1 = pulses saved with this calibration, 0 = only the path is checked
+   blocks  blocks compared since the start; the numbers are the latest block's
+   turn deg, sizes uT, angle deg, off uT;  why: any of t s a o (turn, size, angle, off path), or -
+B,down,go,<n>,0            the quick check counts still turns; back to nothing when the lever moves
+B,down,<end>,<n>,<uT>      ok | moved | notdown | timeout (60 s) | stopped;  uT from the bottom point
+B,lim,<turn>,<size>,<angle>,<off>,<down>
+```
+
+- `B` is sent after each block, after a calibration, after a quick check, and when asked. It also goes out with `#H,0`.
+- `moved` ends with a new calibration or a passed quick check. After `passed` it goes on measuring, but doesn't ask again until a restart or a new calibration.
+- `notdown`: on the path but further up, so most likely the lever. Twice in a row counts as `moved`.
+
+### Commands
+
+```
+#C                                  -> B,<state>,...
+#C,down                             -> E,ok,check, then B,down,...   (E,fail,busy calibrating / needs a saved calibration made while pedalling)
+#C,x                                -> E,ok,check stopped
+#C,lim                              -> B,lim,2.0,4.0,3.0,3.5,5.0     (the defaults)
+#C,lim,<turn>,<size>,<angle>,<off>,<down>  sets them (0.5-50 each); kept through restarts and calibrations
+```
+
 ## Beeps on the board (CLUE speaker)
 
 | Sound | Meaning |

@@ -225,7 +225,7 @@ usb3, _ = B.run(exe, "0\n#B,save\n#E\nk\n#B,load\nk\n", d)
 ck.check("E,ok,backup saved" in usb3 and "Q,none" in usb3 and "E,ok,backup restored" in usb3 and q(usb3)[1:] == q(usb1),
          "H6 '#B,save', erase, '#B,load': the calibration is back")
 usb4, _ = B.run(exe, "0\n#U\n\x01W500\n#V\n", d)
-ck.check("E,ok,update" in usb4 and "HOST,ota" not in usb4 and "E,ok,v3.6" in usb4, "H7 '#U' alone changes nothing")
+ck.check("E,ok,update" in usb4 and "HOST,ota" not in usb4 and "E,ok,v3.7" in usb4, "H7 '#U' alone changes nothing")
 usb4, _ = B.run(exe, "0\n#U\n\x01W500\n\x01A\n", d)
 ck.check("HOST,ota" in usb4, "H7 '#U' then button A restarts for the update")
 usb4, _ = B.run(exe, "0\n#U\n\x01W21000\n\x01A\n", d)

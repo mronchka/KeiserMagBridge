@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.6-2026-12-26.5';
+  var APP_BUILD = 'v3.7-2026-12-26.1';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,7 +20,7 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.6-2026-12-26.5">
+<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-26.1">
 </head>
 <body>
 
@@ -81,6 +81,11 @@
       </div>
       <div class="gear-note" id="gearNote">Waiting for data</div>
       <button class="btn primary" id="goCal" type="button" hidden>Go to Setup</button>
+    </div>
+    <!-- [v3.7] the bridge's signal has changed: a quick check, or a new calibration -->
+    <div class="drift-card" id="driftCard" role="status" hidden>
+      <div><b id="driftCardT">Has the bridge moved?</b><p id="driftCardS"></p></div>
+      <div class="drift-btns"><button class="btn primary" id="driftGo" type="button">Check now</button><button class="btn text" id="driftNo" type="button">Later</button></div>
     </div>
     <div class="tiles" id="tiles">
       <div class="tile"><div class="v" id="watts">--</div><div class="u">Watts</div></div>
@@ -473,7 +478,7 @@
     <div class="small muted" id="turnInfo" hidden></div>
     <div class="log" id="log" role="log" aria-live="off"></div>
     <button class="switch-row" id="rawToggle" type="button" role="switch" aria-checked="false">
-      <span><span class="t">Show machine lines</span><br><span class="s">S, C, K, A, U, Q, F, E, G, M, Y lines, plus the first 10 D and T lines</span></span>
+      <span><span class="t">Show machine lines</span><br><span class="s">S, C, K, A, U, Q, F, E, G, M, Y, B lines, plus the first 10 D and T lines</span></span>
       <span class="switch" aria-hidden="true"></span>
     </button>
     <div class="qbtns">
@@ -515,6 +520,17 @@
   </div>
 </div>
 
+<!-- [v3.7] the quick check: lever down, 10 turns -->
+<div class="gs-back" id="driftSheet" hidden>
+  <div class="gs ds" role="dialog" aria-modal="true" aria-labelledby="dsT" tabindex="-1">
+    <h2 id="dsT">Lever all the way down</h2>
+    <p class="gs-verdict" id="dsS" aria-live="polite"></p>
+    <div class="ds-count" id="dsCount"><div class="ds-n"><span id="dsN">0</span> <small>of 10 turns</small></div><div class="ds-bar"><i id="dsBar"></i></div></div>
+    <button class="btn primary wide" id="dsMain" type="button" hidden>Try again</button>
+    <button class="btn secondary wide" id="dsClose" type="button">Stop</button>
+  </div>
+</div>
+
 <div id="toast" role="status"></div>
 
 <div id="copySheet" hidden>
@@ -533,7 +549,7 @@
     var APP_FILES = ['js/state.js', 'js/ui.js', 'js/protocol.js', 'js/ble.js',
       'js/flow.js', 'js/gearcheck.js', 'js/quality.js', 'js/storage.js', 'js/diag.js',
       'js/render/ride.js', 'js/render/calibrate.js', 'js/render/diagnose.js', 'js/render/console.js',
-      'js/ruler.js', 'js/setup.js', 'js/main.js'];
+      'js/ruler.js', 'js/setup.js', 'js/drift.js', 'js/main.js'];
     var DEMO_FILE = 'js/demo-sim.js';   // with ?demo=1, just before the last file
     var demo = false;
     try { demo = new URLSearchParams(location.search).get('demo') === '1'; } catch (e) {}
