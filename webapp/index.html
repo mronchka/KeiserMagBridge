@@ -328,6 +328,10 @@
           <div class="su-ch"><span class="su-chi"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="var(--accent)" stroke-width="2.4"></circle><circle cx="15" cy="15" r="5" fill="var(--accent)"></circle></svg></span><span>Tap the big circle.</span></div>
           <div class="su-ch"><span class="su-chi"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4 A 11 11 0 1 1 5 20" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"></path><path d="M5 13 V20 H12" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Keep pedalling for 3 turns while it measures. Then the next gear.</span></div>
         </div>
+        <button class="switch-row" id="soundToggle2" type="button" role="switch" aria-checked="true">
+          <span><span class="t">Sounds</span><br><span class="s">Rising: saved. Falling: not saved. Hear nothing? Turn silent mode off.</span></span>
+          <span class="switch" aria-hidden="true"></span>
+        </button>
         <button class="btn primary big" id="chapterGo" type="button">Start at gear 1</button>
       </div>
       <div class="hold-banner" id="holdBanner" role="status" hidden>
@@ -404,6 +408,10 @@
       <summary>More options</summary>
       <button class="switch-row" id="autoToggle" type="button" role="switch" aria-checked="mixed">
         <span class="t" id="autoToggleT">Auto-capture</span>
+        <span class="switch" aria-hidden="true"></span>
+      </button>
+      <button class="switch-row" id="soundToggle" type="button" role="switch" aria-checked="true">
+        <span><span class="t">Sounds</span><br><span class="s">Rising: saved. Falling: not saved. Hear nothing? Turn silent mode off.</span></span>
         <span class="switch" aria-hidden="true"></span>
       </button>
       <button class="btn secondary wide" id="saveStored" type="button">Save stored calibration</button>

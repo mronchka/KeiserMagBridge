@@ -86,6 +86,11 @@ $('autoToggle').addEventListener('click', function () {
   if (state.v34) { var m = state.s && state.s.flags.A ? 'press' : 'auto'; setCapturePref(m); sendCmd('#A,' + m); return; }
   send('a');
 });
+// sound cues: iOS only lets a page make sound from a tap, and stops it when the screen locks, so any tap wakes it
+document.addEventListener('click', function () { if (soundOn()) unlockAudio(); }, true);
+$('soundToggle').addEventListener('click', toggleSound);
+$('soundToggle2').addEventListener('click', toggleSound);
+renderSoundToggles();
 // [v3.4] press to capture: a tap on the circle (or Enter / Space on it) is the press
 function pressDisc() {
   if (!state.discTap || !state.s) return;

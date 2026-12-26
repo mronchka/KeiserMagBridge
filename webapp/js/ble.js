@@ -164,6 +164,7 @@ function reconnect() {
 function onGattDisconnected() {
   rxChar = null;
   linkGen++;
+  if (!userDisconnect && state.conn === 'connected') cue('lost');
   var msg = userDisconnect ? 'Disconnected.' : 'Connection lost. Tap Reconnect.';
   userDisconnect = false;
   if (state.conn !== 'connecting') setConn('disconnected', msg, false);

@@ -82,7 +82,7 @@ function unlockAudio() {
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!audioCtx && AC) audioCtx = new AC();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    if (audioCtx && audioCtx.state !== 'running') audioCtx.resume();   // (iOS also has 'interrupted')
   } catch (e) {}
 }
 function beep(freq, ms, count) {
@@ -101,6 +101,53 @@ function beep(freq, ms, count) {
       o.start(st); o.stop(st + ms / 1000 + 0.02);
     }
   } catch (e) {}
+}
+
+// ---- sound cues for setup: the rider's eyes are on the Keiser console, not on the phone ----
+// The board beeps for a saved gear and most trouble, but says nothing when it refuses a tap; iPhone
+// browsers don't vibrate. On unless switched off on this phone.
+var SOUND_KEY = 'm3bridge.sound';
+var CUES = {   // [Hz, ms] notes; the shapes differ, not just the pitch
+  saved: [[784, 80], [1175, 150]],                                  // rising: saved
+  refused: [[880, 130], [587, 240]],                                // falling: not saved, tap again
+  look: [[988, 90], [0, 60], [988, 90], [0, 60], [988, 90]],        // three the same: look at the phone
+  done: [[784, 110], [988, 110], [1175, 110], [1568, 280]],         // a whole pass saved
+  lost: [[880, 180], [0, 60], [659, 180], [0, 60], [523, 320]]      // the link dropped
+};
+var cueEnds = 0;
+function soundOn() { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (e) { return true; } }
+function cue(name) {
+  if (!soundOn() || !audioCtx || audioCtx.state !== 'running') return;
+  try {
+    var t = Math.max(audioCtx.currentTime + 0.02, cueEnds);   // (after the one still playing)
+    if (t - audioCtx.currentTime > 1.5) return;
+    CUES[name].forEach(function (n) {
+      var d = n[1] / 1000;
+      if (n[0]) {
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'triangle';   // (carries better than a sine on a phone speaker)
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.6, t + 0.01);
+        g.gain.setValueAtTime(0.6, t + d * 0.6);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t); o.stop(t + d + 0.02);
+      }
+      t += d;
+    });
+    cueEnds = t + 0.08;
+  } catch (e) {}
+}
+function renderSoundToggles() {
+  var on = soundOn() ? 'true' : 'false';
+  ['soundToggle', 'soundToggle2'].forEach(function (id) { if ($(id).getAttribute('aria-checked') !== on) $(id).setAttribute('aria-checked', on); });
+}
+function toggleSound() {
+  try { localStorage.setItem(SOUND_KEY, soundOn() ? 'off' : 'on'); } catch (e) {}
+  renderSoundToggles();
+  unlockAudio();
+  if (soundOn()) setTimeout(function () { cue('saved'); }, 150);   // hear it (once the audio is running)
 }
 
 // ===================================================================

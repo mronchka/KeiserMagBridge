@@ -198,7 +198,10 @@ function onS(p) {
     !(state.v33 && s.flow !== 4 && s.flow !== 5);   // [v3.3] only on the gear steps
   if (!stallable) { state.stallSince = 0; state.stallKey = ''; }
   else if (!state.stallSince || state.stallKey !== s.pass + s.step) { state.stallSince = state.sAt; state.stallKey = s.pass + s.step; }
-  if (gearPass(s.pass) && gearPass(prevPass) && s.pass > prevPass) state.gearStageAt = Date.now();   // [v3.5] on to the next stage: "Got it"
+  if (gearPass(s.pass) && gearPass(prevPass) && s.pass > prevPass) {   // [v3.5] on to the next stage: "Got it"
+    state.gearStageAt = Date.now();
+    if (prevPass === 'g1' || prevPass === 'g3') cue('saved');   // (the two stages with no C line)
+  }
   if (s.pass === 'd' && cal !== 0 && cal !== 7 && (prevPass === 'u' || prevCal === 7)) {
     toast('Top done. Now back down, one gear at a time');
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
@@ -315,6 +318,7 @@ function onC(p) {
   if (state.redo === point) state.redo = 0;                            // redone
   setTimeout(render, state.capturedFlashMs + 50);
   try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+  if (point < TOTAL_POINTS || !state.v32) cue('saved');   // (the worked-out top comes with gear 24)
   renderPoints();
   render();
   return true;
@@ -337,6 +341,7 @@ function onCDown(p) {
   if (state.redo === point && state.redoPass === 'd') state.redo = 0;
   setTimeout(render, CAPTURE_FLASH_MS + 50);
   try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+  cue('saved');
   renderPoints();
   render();
   return true;
@@ -354,6 +359,7 @@ function gearPointCaptured(pass, pt) {
   if (state.stuck && state.stuck.point === pt.point) state.stuck = null;
   setTimeout(render, CAPTURE_FLASH_MS + 50);
   try { if (navigator.vibrate) navigator.vibrate(40); } catch (e) {}
+  cue('saved');
   render();
   return true;
 }
@@ -533,9 +539,11 @@ function onK(p) {
     state.fixHold = true;    // flagged gears wait until the down pass is done (or Later)
     setFlowRecord({ downDone: false, checkDone: false });
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } catch (e) {}
+    cue('done');
   } else if (r.ok && !r.edit && v33 && state.learnFailed) {
     setFlowRecord({ downDone: true, checkDone: false });   // hold-still method: no down pass to come back for
   } else if (r.ok && !r.edit && flowAt === 5) {
+    cue('done');
     state.upSaved = false;
     state.fixHold = false;
     if (state.stopSent) state.fixPaused = true;   // the rider stopped it (x / Finish without the down pass): flagged gears wait on the gear list (#117)
@@ -821,6 +829,7 @@ function onU(p) {
   if (!wasStuck && b && Date.now() - b.at < 5000 && (down ? b.pass === 'd' && step === b.step + 1 : b.pass === 'u' && step === b.step - 1)) {
     state.overshoot = { pass: down ? 'd' : 'u', step: step };
     pointStat(down ? 'd' : 'u', step + 1, 'back');   // (#11 quality)
+    cue('look');
     try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {}
   }
   state.stuck = null;
@@ -875,7 +884,7 @@ function onW(p) {
   pointStat(state.s && (state.s.pass === 'd' || state.s.pass === 'rd' || state.s.pass === 'g4') ? 'd' : 'u', point, 'w');   // (#11 quality)
   logLine('Point ' + point + ': still changing (the check turn moved ' + fmt(state.w.drift, 1) + ' \u00b5T further, creep ' +
     fmt(state.w.creep, 1) + ' \u00b5T). Waiting for the lever to settle.', 'sys');
-  if (fresh) { try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} }
+  if (fresh) { try { if (navigator.vibrate) navigator.vibrate([150, 80, 150]); } catch (e) {} cue('look'); }
   render();
   return true;
 }
@@ -887,7 +896,7 @@ function onP(p) {
   var fresh = !state.stuck || state.stuck.point !== point;
   state.stuck = { point: point };
   logLine('Point ' + point + ': the reading kept changing for 15 s. Redo it or capture it anyway.', 'sys');
-  if (fresh) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} }
+  if (fresh) { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} cue('look'); }
   render();
   return true;
 }
@@ -908,6 +917,7 @@ function onN(p) {
     state.pressSentAt = 0;
     state.pressRefused = { key: s0.pass + s0.step, at: Date.now() };
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
+    cue('refused');
     render();
     return true;
   }
