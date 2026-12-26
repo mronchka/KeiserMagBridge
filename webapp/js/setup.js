@@ -69,7 +69,8 @@ function shortDate(iso) {
   if (!isFinite(d.getTime())) return '';
   return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
 }
-// The hub's status block and "Make it better" rows (on the "Your calibration" list)
+var CHEV = '<svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>';
+// The hub's status line and "Make it better" rows (on the "Your calibration" list)
 function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
   // coming down: not done, or stopped part of the way (the lowest gear it got to; it goes on from the next one)
   var low = downs.length ? Math.min.apply(null, downs) - 1 : 0, partDown = isV33() && !state.learnFailed && low > 1;
@@ -77,34 +78,33 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
   // (#113: one stable line that says what the icon says)
   var when = bad ? bad + ' gear' + (bad === 1 ? ' needs' : 's need') + ' another look'
     : unsure ? unsure + ' gear' + (unsure === 1 ? ' is' : 's are') + ' unsure' : 'Every gear looks good';
-  var html = '<span class="su-ico ' + (bad ? 'warn' : 'ok') + '" aria-hidden="true">' + (bad
-      ? '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 5 V11 M10 14.5 V15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
-      : '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5 L8 14.5 L16 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') +
-    '</span><span><span class="su-word">' + esc(word) + '</span><span class="su-when">' + esc((noDown ? 'Going up' : partDown ? 'Up, and down to gear ' + low : 'Up and down') + ' · ' + when) + '</span></span>';
+  var html = '<span class="su-word">' + esc(word) + '.</span> <span class="su-when">' + (noDown ? 'Going up only. ' : partDown ? 'Up, and down to gear ' + low + '. ' : '') + esc(when) + '.</span>';
   if ($('glStatus').innerHTML !== html) $('glStatus').innerHTML = html;
   var redoList = [];
   for (var g = 1; g <= GEARS; g++) if (q[g].level && q[g].edges.some(function (e) { return !(state.keptEdges || {})[e.pass + e.point]; })) redoList.push(g);
   var rows = [];
   var stale = !noDown && !partDown && state.v36 && (flowRecord() || {}).downDone === false;   // [v3.6] a new up pass on the old down points
-  if (stale) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · one more reading coming down' });
-  else if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
-  else if (partDown) rows.push({ act: 'down', dot: 'accent', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
+  if (stale) rows.push({ act: 'down', t: 'Back down through the gears', s: 'About 5 min · one more reading coming down' });
+  else if (noDown) rows.push({ act: 'down', t: 'Back down through the gears', s: 'About 5 min · recommended' });
+  else if (partDown) rows.push({ act: 'down', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
   if (fixable) {
-    var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';
-    rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Improve ' + names, s: (state.v35 ? fixable * 4 + ' taps · about ' : 'About ') + Math.max(1, Math.round(fixable * .6)) + ' min' });
+    var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(', ').replace(/, (\d+)$/, ' and $1') : fixable + ' gears';
+    rows.push({ act: 'improve', t: 'Improve ' + names, s: (state.v35 ? fixable * 4 + ' taps · about ' : 'About ') + Math.max(1, Math.round(fixable * .6)) + ' min' });
   }
   if (state.v36 && !noDown && !fixable) {
     var rf = refineGears();
-    rows.push({ act: 'refine', dot: 'accent', t: 'Refine the middle gears', s: 'One more reading of ' + rf.slice(0, -1).join(', ') + ' and ' + rf[rf.length - 1] + ' · ' + rf.length * 4 + ' taps' });
+    rows.push({ act: 'refine', t: 'Refine the middle gears', s: 'One more reading of ' + rf.slice(0, -1).join(', ') + ' and ' + rf[rf.length - 1] + ' · ' + rf.length * 4 + ' taps' });
   }
-  rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
-  rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
-  rows.push({ act: 'moved', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });
+  rows.push({ act: 'check', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
+  rows.push({ act: 'again', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
+  rows.push({ act: 'moved', t: 'Moved the bridge? Start over', s: 'About 15 min' });
   var connected = state.conn === 'connected' && !!state.homeRead;
-  var more = '<div class="su-kick">Make it better</div><div class="su-rows">' + rows.map(function (r) {
-    return '<button class="su-row" type="button" data-su="' + r.act + '"' + (connected ? '' : ' disabled') + '><span class="su-dot ' + r.dot + '"></span>' +
-      '<span class="su-rt"><span class="t">' + esc(r.t) + '</span><span class="s">' + esc(r.s) + '</span></span><span class="su-chev" aria-hidden="true">›</span></button>';
-  }).join('') + '</div>';
+  // what helps most is the page's one main button (the way down, or the gears to fix); the rest is a plain list
+  var main = rows[0].act !== 'check' && rows[0].act !== 'refine' ? rows.shift() : null, off = connected ? '' : ' disabled';
+  var more = (main ? '<button class="btn primary big" type="button" data-su="' + main.act + '"' + off + '>' + esc(main.t) + '</button><p class="su-sub">' + esc(main.s) + '</p>' : '') +
+    '<div class="list">' + rows.map(function (r) {
+      return '<button class="row" type="button" data-su="' + r.act + '"' + off + '><span><span class="t">' + esc(r.t) + '</span><span class="s">' + esc(r.s) + '</span></span>' + CHEV + '</button>';
+    }).join('') + '</div>';
   if ($('glMore').innerHTML !== more) $('glMore').innerHTML = more;
 }
 function setupHubAct(act) {

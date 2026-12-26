@@ -91,7 +91,7 @@ function gearStory(g) {
 
 // The picture: absolutely placed boxes in #rulerViz (its own width), like the design's ruler.
 function drawRuler(story) {
-  var box = $('rulerViz'), W = box.clientWidth || 345, H = 128;
+  var box = $('rulerViz'), W = box.clientWidth || 345, H = story.ghost ? 128 : 112;
   var s = story.s, g = story.g, col = ['var(--ok)', 'var(--warn)', 'var(--bad)'][story.level];
   var fill = ['var(--ok)', 'var(--warn-fill)', 'var(--bad)'][story.level], ink = ['var(--ok-ink)', 'var(--warn-ink)', 'var(--bad-ink)'][story.level];
   var ks = Object.keys(s).map(Number).sort(function (a, b) { return a - b; });
@@ -101,14 +101,14 @@ function drawRuler(story) {
   var hi = fin(s[g + 1]) ? s[g + 1] : lo + story.medw;
   var pad = Math.max(story.medw * 1.6, (hi - lo) * 0.8, 1);
   var a = lo - pad, b = hi + pad, sc = W / (b - a), X = function (v) { return (v - a) * sc; };
-  var html = '', TY = 34, TH = 34;
+  var html = '', TY = 26, TH = 44;
   function el(css, text) { html += '<div class="rz" style="' + css + '">' + (text ? esc(text) : '') + '</div>'; }
   for (var i = 0; i < ks.length - 1; i++) {
     var k = ks[i], k2 = ks[i + 1];
     if (s[k2] < a || s[k] > b) continue;
     var x1 = X(s[k]) + 1.5, w = Math.max(4, X(s[k2]) - 1.5 - x1);
     var single = k2 === k + 1, sel = single && k === g, merged = !single && g >= k && g < k2;
-    el('left:' + x1 + 'px;top:' + TY + 'px;width:' + w + 'px;height:' + TH + 'px;border-radius:6px;' +
+    el('left:' + x1 + 'px;top:' + TY + 'px;width:' + w + 'px;height:' + TH + 'px;border-radius:10px;' +
       'background:' + (sel ? fill : 'var(--surface2)') + ';' + (merged ? 'border:2px solid ' + col + ';background-image:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 6px);' : '') +
       'color:' + (sel ? ink : 'var(--muted)') + ';line-height:' + TH + 'px;font-weight:' + (sel ? 700 : 600),
       single ? (w >= 18 ? String(k) : '') : (w >= 56 ? k + '–' + (k2 - 1) + ' ?' : (w >= 14 ? '?' : '')));
@@ -120,8 +120,8 @@ function drawRuler(story) {
   }
   if (story.off && fin(s[g])) {
     var xo = X(s[g]);
-    el('left:' + (xo - 1) + 'px;top:10px;width:0;height:' + (TY - 10) + 'px;border-left:1px dashed ' + col);
-    el('left:' + (xo - 6) + 'px;top:2px;width:12px;height:12px;border-radius:6px;background:' + col);
+    el('left:' + (xo - 1) + 'px;top:6px;width:0;height:' + (TY - 6) + 'px;border-left:1px dashed ' + col);
+    el('left:' + (xo - 6) + 'px;top:0;width:12px;height:12px;border-radius:6px;background:' + col);
     el('left:' + (xo + 10) + 'px;top:0;width:110px;height:16px;text-align:left;color:' + col + ';font-weight:700', 'off the line');
   }
   story.guesses.forEach(function (gs) {

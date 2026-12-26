@@ -852,7 +852,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     for (let p = 1; p <= 25; p++) await app.f('Q,' + p + ',' + p * 3 + '.0,1.0,2.0', 0.02);
     await app.f('Q,end,120.0,3.00,6', 0.02); await app.f('F,end,0', 0.02); await app.f(S({}));
     check('...and once it is calibrated: the hub, with the way down as its first row', !app.$('gearList').hidden && app.$('setupIntro').hidden &&
-      /^<div class="su-kick">Make it better<\/div><div class="su-rows"><button class="su-row" type="button" data-su="down"/.test(app.$('glMore').innerHTML), app.$('glMore').innerHTML.slice(0, 160));
+      /^<button class="btn primary big" type="button" data-su="down"/.test(app.$('glMore').innerHTML), app.$('glMore').innerHTML.slice(0, 160));
   }
   // ---------------------------------------------------------------- pass 3 (#70-#76)
   const up3 = (p) => (p === 25 ? '75.0' : (p * 3).toFixed(1));

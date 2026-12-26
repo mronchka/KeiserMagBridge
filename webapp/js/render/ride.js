@@ -33,9 +33,10 @@ function renderRide() {
   $('view-ride').classList.toggle('nolink', !connected);
   // each says its state in words, not only by its colour
   setHidden('chipP', !f.P && !!s && s.src === 'B');   // (cadence comes from the crank magnet: no pod needed)
-  rideChip('chipP', !!f.P, 'Pod ✓', 'No pod');
-  rideChip('chipZ', !!f.Z, 'Zwift ✓', 'Zwift not connected');
-  rideChip('chipV', calibrated, 'Calibrated ✓', 'Not calibrated');
+  rideChip('chipP', !!f.P, 'Pod', 'No pod');
+  rideChip('chipZ', !!f.Z, 'Zwift', 'Zwift not connected');
+  rideChip('chipV', calibrated, 'Calibrated', 'Not calibrated');
+  setHidden('chipV', calibrated || !s);   // (only when something is missing)
   setHidden('chipS', !f.S);
   setHidden('chipH', !f.H);
   setHidden('chipG', !f.G);
@@ -44,10 +45,17 @@ function renderRide() {
   var offLong = !!f.H && !!state.offSince && Date.now() - state.offSince >= OFFPATH_HOLD_MS;
   $('chipHText').textContent = (offLong ? 'Off path, ' : 'Hold, off ') + fmt(s ? s.off : NaN, 1) + ' µT';
 
+  // no link: the Connect screen has the rest (the board has its own link to Zwift: losing the phone doesn't stop the ride)
+  var zwiftOn = !connected && !!state.dropS && !!state.dropS.flags.Z;
+  setHidden('connNote', !zwiftOn);
+  if (zwiftOn) $('connNote').textContent = 'Zwift has its own link to the bridge, so your ride may still be going. Check the iPad.';
+  drawSegs('connSegs', 0);
+
   gearEl.className = 'gear';
   note.className = 'gear-note';
   setHidden('goCal', !(s && !calibrated && !transferActive()));
 
+  drawSegs('rideSegs', calibrated ? rideGear() : 0);
   if (!s) {
     gearEl.textContent = '--';
     gearEl.classList.add('dim');
@@ -76,7 +84,7 @@ function renderRide() {
   if (!calibrated) {
     gearEl.textContent = '--';
     gearEl.classList.add('dim');
-    note.textContent = s.cal !== 0 ? 'Calibration in progress' : 'Not calibrated — go to Setup';
+    note.textContent = s.cal !== 0 ? 'Calibration in progress' : 'Gears not set up yet';
     note.classList.add('warn');
     if (stale) note.textContent = 'Waiting for the bridge…';
     return;

@@ -331,6 +331,10 @@ function renderGearList() {
       ': ' + Q_TEXT[q[g].level] + '">' + g + '</button>';
   }
   $('glGrid').innerHTML = html;
+  setHidden('glLegend', !bad && !unsure);
+  setHidden('glLeg1', !unsure);
+  setHidden('glLeg2', !bad);
+  $('gearList').classList.toggle('home', !!gl.home);
   var sel = gl.sel && q[gl.sel];
   var keptHere = sel && sel.edges.length && sel.edges.every(function (e) { return (state.keptEdges || {})[e.pass + e.point]; });
   var downRead = !isV33() || state.learnFailed || gl.sel + 1 > TOTAL_POINTS - 2 || downs.indexOf(gl.sel + 1) >= 0;

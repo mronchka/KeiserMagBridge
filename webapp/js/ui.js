@@ -28,6 +28,28 @@ function setChip(id, on, cls) {
   if (on) el.classList.add(cls || 'on');
 }
 
+// The ring of 24 segments, one per gear: the first n carry the class on, the rest stay dark.
+var SEG_N = 24, segCache = {};
+function segPath(k) {
+  var w = 360 / SEG_N, r = 147, gap = 4.1, p = function (deg) {
+    var a = (deg - 90) * Math.PI / 180;
+    return (160 + r * Math.cos(a)).toFixed(2) + ' ' + (160 + r * Math.sin(a)).toFixed(2);
+  };
+  return 'M' + p(k * w + gap) + ' A' + r + ' ' + r + ' 0 0 1 ' + p((k + 1) * w - gap);
+}
+function drawSegs(id, n, on) {
+  var key = n + (on || 'on');
+  if (segCache[id] === key) return;
+  var box = $(id);
+  if (!segCache[id]) {
+    var html = '';
+    for (var i = 0; i < SEG_N; i++) html += '<path d="' + segPath(i) + '" style="--i:' + i + '"></path>';
+    box.innerHTML = html;
+  }
+  segCache[id] = key;
+  for (var k = 0; k < box.children.length; k++) box.children[k].setAttribute('class', k < n ? on || 'on' : '');
+}
+
 function render() {
   renderRide();
   renderCal();
@@ -166,15 +188,18 @@ function toast(msg) {
 // Tabs
 // ===================================================================
 function showView(v) {
-  if (['ride', 'cal', 'diag', 'console'].indexOf(v) < 0) v = 'ride';
+  if (['ride', 'cal', 'more', 'saved', 'diag', 'console'].indexOf(v) < 0) v = 'ride';
   var was = state.view;
   state.view = v;
   // [v3.5] the bridge's own text (prompts, help) only while the Console is open
   if (state.v35 && state.conn === 'connected' && (was === 'console') !== (v === 'console')) sendCmd('#H,' + (v === 'console' ? 1 : 0));
-  var views = { ride: 'view-ride', cal: 'view-cal', diag: 'view-diag', console: 'view-console' };
+  var views = { ride: 'view-ride', cal: 'view-cal', more: 'view-more', saved: 'view-saved', diag: 'view-diag', console: 'view-console' };
   Object.keys(views).forEach(function (k) { $(views[k]).classList.toggle('active', k === v); });
+  document.body.setAttribute('data-view', v);
+  if (was !== v) $('main').scrollTop = 0;
+  var tab = v === 'saved' || v === 'diag' || v === 'console' ? 'more' : v;   // (these three open from More)
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) {
-    b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false');
+    b.setAttribute('aria-selected', b.getAttribute('data-view') === tab ? 'true' : 'false');
   });
   if (v === 'console') { var log = $('log'); logStick = true; log.scrollTop = log.scrollHeight; }
   try { localStorage.setItem('m3bridge.view', v); } catch (e) {}

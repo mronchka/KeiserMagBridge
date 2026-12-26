@@ -93,6 +93,7 @@ function renderRideCheck() {
   var g = rideGear(), stale = isStale(), live = connected && g > 0 && !stale;
   var pedalling = !s || s.pedalling;
   $('rckGear').textContent = live ? String(g) : '--';
+  drawSegs('rckSegs', live ? g : 0);
   $('rckGear').className = 'gear' + (live && pedalling ? '' : ' dim');
   $('rckRing').setAttribute('aria-label', live ? 'Bridge gear ' + g : 'Bridge gear not known');
   $('rckNote').textContent = !connected ? 'Not connected' : stale ? 'Waiting for the bridge…' : !live ? 'Not calibrated'

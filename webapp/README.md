@@ -4,10 +4,10 @@ A phone page (`index.html`, plus its `css/` and `js/` files) for the Keiser M3 B
 
 - **Ride**: see a large gear number, watts, cadence and resistance, plus status chips (pod, Zwift, calibrated) and warnings (saturated, off-path hold).
 - **Calibrate**: run the 25-point gear calibration from the handlebars.
-- **Diagnose**: run a guided diagnostic recording, and find every saved calibration and recording (with Share, Download and Copy).
+- **More**: disconnect, dark or light, sounds, saved runs, the diagnostic recording and the text console. Under it, **Diagnostic recording**: run a guided diagnostic recording, and find every saved calibration and recording (with Share, Download and Copy).
 - **Console**: read the bridge's text output and send single-character commands.
 
-The page is dark by default, whatever the phone is set to; the sun/moon button in the header switches between dark and light, and the phone remembers the choice.
+The page is dark by default, whatever the phone is set to; the **Dark mode** switch under More changes it, and the phone remembers the choice.
 
 The files are served as they are: there is no build step (see **Files** below), and the only network access besides Bluetooth is a check for a newer published copy of the page. It needs the bridge running the v2 firmware, which sends the status lines this page reads; with older firmware only the Console tab works.
 
@@ -78,10 +78,10 @@ Web Bluetooth only works on secure pages: `https://`, or `http://localhost` on a
 
    Bluetooth text from the bridge can arrive in bursts. The page keeps showing the last values when status lines are late; during calibration a small "Waiting for the bridge..." note appears after about 2.5 s of silence, and on the Ride tab after 5 s.
    If a piece of a line is lost, two status lines can arrive glued together. With firmware v3 and later the page only accepts status lines of the right length (13 fields for v3.1, 14 for v3.2) with letter-only flags and a valid cadence source, and drops the rest. Once the bridge has been calibrated on this connection, the Ride tab only says "Not calibrated" (and shows **Go to Calibrate**) after 2 seconds of uncalibrated status lines in a row; until then it keeps showing the last good gear.
-4. **Diagnose** tab: a guided recording of the raw magnetometer field, for troubleshooting. Tap **Start diagnostic run** and follow the cards. Each step has a countdown and moves on by itself; **NEXT** skips ahead and **BACK** repeats the previous step. The 11 steps cover the lever held down, a slow sweep up, a hold at the top, a sweep down, a hold at the bottom, one slow crank revolution by hand, setting a middle gear, easy and fast pedalling, stopping, and an optional lean step (switch it off before starting). The whole run is about 2.5 minutes; the bridge can hold 8 minutes.
+4. **More › Diagnostic recording**: a guided recording of the raw magnetometer field, for troubleshooting. Tap **Start diagnostic run** and follow the cards. Each step has a countdown and moves on by itself; **NEXT** skips ahead and **BACK** repeats the previous step. The 11 steps cover the lever held down, a slow sweep up, a hold at the top, a sweep down, a hold at the bottom, one slow crank revolution by hand, setting a middle gear, easy and fast pedalling, stopping, and an optional lean step (switch it off before starting). The whole run is about 2.5 minutes; the bridge can hold 8 minutes.
    When the run ends, the page downloads the recording, checks the sample count and checksum, and saves it. If anything was lost on the way, it says "Transfer incomplete"; tap **Retry**, because the bridge still has the recording. **CANCEL** needs a second tap and discards the run.
    Diagnostics need the bridge running **firmware v2 with recording** (`g`/`m`/`e`/`y`). With older firmware the page says so and does nothing else.
-5. **Console** tab: shows the bridge's text lines. Quick buttons send `h` (help), `p` (print calibration) and `d` (debug stream, chatty). There is no button for `t` (one line per pedal turn): v3 firmware sends those lines over USB only. When turn lines do arrive (older firmware), the time of the last turn and its rpm appear above the log. The text box sends any single character, or a whole v3.2 edit command starting with `#` (for example `#G,u,20`); the page adds the newline and sends it in 20-byte pieces. "Show machine lines" also shows the raw machine lines (only the first 10 `D` lines of each recording transfer).
+5. **More › Console**: shows the bridge's text lines. Quick buttons send `h` (help), `p` (print calibration) and `d` (debug stream, chatty). There is no button for `t` (one line per pedal turn): v3 firmware sends those lines over USB only. When turn lines do arrive (older firmware), the time of the last turn and its rpm appear above the log. The text box sends any single character, or a whole v3.2 edit command starting with `#` (for example `#G,u,20`); the page adds the newline and sends it in 20-byte pieces. "Show machine lines" also shows the raw machine lines (only the first 10 `D` lines of each recording transfer).
 
 If the connection drops, tap **Reconnect**. If it drops during a diagnostic run, reconnect and tap **Download recording**.
 
@@ -102,6 +102,14 @@ In press mode (flag `T`), the circle is the button on the up pass, the down pass
 ### Setup (2026-10-27 design: A · Guided)
 
 The Calibrate tab is now **Setup** (the tab bar has icons).
+
+**The look since build v3.6-2026-12-26.5** (texts above that name the Calibrate, Diagnose or Console tab, the header or the gear chips' colours are older):
+
+- Three tabs: **Ride**, **Setup**, **More**. More holds Disconnect, Dark mode, Sounds, "Save each gear by itself", and pages for Saved runs, Diagnostic recording and Console.
+- The same ring of 24 segments, one per gear, is on Connect, Ride, saving a gear, "Ready to ride" and the gear check (`drawSegs()` in `js/ui.js`; while saving, `#calDots`). Coming down, a segment is dim green until that gear is measured both ways.
+- With no link, Ride is a Connect page of its own; the other tabs show a small card at the top.
+- Blue means "where you are" or "tap here", green means saved or good, amber and red need something. A good gear on the Setup page is plain: only gears that need another look are outlined, with a ? or !. Status is never colour alone.
+- Movement is short fades and slides (opacity and transform only), and none with the phone's Reduce Motion on. Live numbers never animate.
 
 - **First run:** one start page ("Let’s teach the bridge your bike", Start part 1 / Not now) with the three parts:
   1. Get ready, 2 min: the spot, your pedalling, the sweep.
@@ -158,7 +166,7 @@ A v3.6 bridge (`E,ok,v3.6`) merges the two passes and averages repeated readings
 
 ## Saved runs and export
 
-Calibrations and diagnostic recordings are kept in this browser's storage on the phone (up to about 4 MB; when it is full the oldest are removed and the page says so). They are listed under **Saved runs** at the bottom of the Diagnose tab. Each one has:
+Calibrations and diagnostic recordings are kept in this browser's storage on the phone (up to about 4 MB; when it is full the oldest are removed and the page says so). They are listed under **More › Saved runs**. Each one has:
 
 - **Share**: opens the phone's share sheet with the CSV file (on iPhone: Save to Files, AirDrop, Mail and so on). Shown only when the browser supports sharing.
 - **Download**: saves the CSV file (desktop and Android).

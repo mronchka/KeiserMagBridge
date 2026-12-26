@@ -110,6 +110,7 @@ function renderFlow(active, placing, saved) {
     var bt = '<b>Improve · ' + (state.improving.done || []).length + ' of ' + state.improving.gears + ' done</b>';
     setHidden('crumbSegs', true); setHidden('crumbL', true);
     if ($('crumbT').innerHTML !== bt) $('crumbT').innerHTML = bt;
+    $('topTitle').textContent = $('crumbT').textContent;
   }
   if (f) {
     var rs = state.s && state.s.cal !== 0 && redoPass(state.s.pass);
@@ -126,6 +127,8 @@ function renderFlow(active, placing, saved) {
     setHidden('crumbSegs', !part);
     setHidden('crumbL', !part);
     if ($('crumbT').innerHTML !== t) $('crumbT').innerHTML = t;
+    var tt = part ? 'Part ' + part + ' of 3' : title;   // (the page under it has the step's name)
+    if ($('topTitle').textContent !== tt) $('topTitle').textContent = tt;
     $('crumbs').setAttribute('aria-label', part ? 'Part ' + part + ' of 3: ' + title : title);
     var segs = $('crumbSegs').children, labs = $('crumbL').children, upDone = part === 2 && saved;
     for (var i = 0; i < segs.length; i++) {

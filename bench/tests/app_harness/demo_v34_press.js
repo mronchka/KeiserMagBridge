@@ -97,7 +97,7 @@ function check(name, ok, detail) {
   $('upContinue').click();
   await until(() => st.s.flow === 5 && st.s.cal === 1, 5);
   await app.advance(2.5);
-  check('down pass, press mode: the circle is a button', st.discTap && /tap the circle/i.test(sub()), sub());
+  check('down pass, press mode: the circle is a button', st.discTap && /tap when the console first shows/i.test(sub()), sub());
   for (let i = 0; i < 3; i++) {
     const n0 = st.downPoints.length;
     $('disc').click();
@@ -108,7 +108,7 @@ function check(name, ok, detail) {
 
   // waiting long without a tap: the note asks for it
   await app.advance(12);
-  check('no tap for a while: no extra note (the line under the circle says to tap)', $('behindHint').hidden && /tap the circle/i.test($('calSub').textContent), $('calSub').textContent);
+  check('no tap for a while: no extra note (the line under the circle says to tap)', $('behindHint').hidden && /tap when the console first shows/i.test($('calSub').textContent), $('calSub').textContent);
 
   // back to auto from More options: kept on this phone, sent to the bridge, the next gear saves by itself
   $('autoToggle').click();

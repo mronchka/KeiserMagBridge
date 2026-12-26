@@ -14,7 +14,7 @@ function applyTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   $('metaScheme').content = t;
   $('metaTheme').content = t === 'light' ? '#f2f2f7' : '#000000';
-  $('themeBtn').setAttribute('aria-label', t === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+  $('themeBtn').setAttribute('aria-checked', t === 'light' ? 'false' : 'true');
 }
 applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
 $('themeBtn').addEventListener('click', function () {
@@ -22,7 +22,7 @@ $('themeBtn').addEventListener('click', function () {
   applyTheme(t);
   try { localStorage.setItem('m3theme', t); } catch (e) {}
 });
-Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) {
+Array.prototype.forEach.call(document.querySelectorAll('nav button, .row[data-view], .back'), function (b) {
   b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
 });
 $('goCal').addEventListener('click', function () { showView('cal'); });
@@ -293,9 +293,9 @@ $('onbBack').addEventListener('click', function () { onbGo(-1); });
   $('onb').addEventListener('pointercancel', function () { x0 = null; });
 })();
 $('saveStored').addEventListener('click', requestStoredCal);
-$('goSaved').addEventListener('click', function () {
-  showView('diag');
-  try { $('savedCard').scrollIntoView({ block: 'start' }); } catch (e) {}
+$('copyLink').addEventListener('click', function () {
+  var url = location.href.split('?')[0];
+  try { navigator.clipboard.writeText(url).then(function () { toast('Copied. Paste it in Bluefy.'); }, function () { toast(url); }); } catch (e) { toast(url); }
 });
 
 // Diagnose
@@ -342,6 +342,8 @@ var startView = 'ride';
 try { startView = localStorage.getItem('m3bridge.view') || 'ride'; } catch (e) {}
 loadRecords();
 showView(startView);
+$('pageVer').textContent = 'Page ' + APP_BUILD;
+drawSegs('upSegs', SEG_N, 'ok');
 renderPoints();
 renderResult();
 renderSaved();

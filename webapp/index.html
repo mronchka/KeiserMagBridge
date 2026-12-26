@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.6-2026-12-26.4';
+  var APP_BUILD = 'v3.6-2026-12-26.5';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,21 +20,14 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.6-2026-12-26.4">
+<link rel="stylesheet" href="css/app.css?v=v3.6-2026-12-26.5">
 </head>
 <body>
 
+<!-- only while calibrating: (x), the step, Undo. Everywhere else the screen has no bar at the top -->
 <header>
-  <h1>M3 Bridge</h1>
-  <span class="conn-pill" aria-live="polite"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></span>
-  <button class="hdr-btn theme-btn" id="themeBtn" type="button" aria-label="Switch to light mode">
-    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
-    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
-  </button>
-  <button class="hdr-btn" id="hdrBtn" type="button" hidden>Disconnect</button>
-  <!-- while calibrating: (x) Calibrate Undo -->
   <button class="top-x" id="topX" type="button" aria-label="Cancel calibration"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg><span class="lbl">Tap again to stop</span></button>
-  <div class="top-title" aria-hidden="true">Setup</div>
+  <div class="top-title" id="topTitle" aria-hidden="true">Setup</div>
   <button class="top-undo" id="topUndo" type="button" hidden>Undo</button>
 </header>
 
@@ -44,15 +37,34 @@
     <span id="staleText" style="flex:1">A newer version of this page is available.</span>
     <button class="btn primary" id="staleReload" type="button">Reload</button>
   </div>
-  <div class="card" id="connCard">
-    <p id="connMsg" class="muted">Connect to your Keiser M3 Bridge to begin.</p>
-    <button class="btn primary big" id="connectBtn" type="button">Connect</button>
-    <p class="small muted" id="demoHint" hidden style="margin-top:12px">No hardware? <a id="demoLink" href="?demo=1" style="color:var(--accent)">Try demo mode</a>.</p>
+  <!-- no link: the whole Ride screen, a small card on the others -->
+  <div id="connCard" role="region" aria-label="Connection">
+    <div class="conn-art" id="connArt" aria-hidden="true">
+      <svg class="segs" id="connSegs" viewBox="0 0 320 320"></svg>
+      <svg class="conn-dev" viewBox="0 0 240 240">
+        <rect x="75" y="70" width="90" height="104" rx="18" fill="var(--surface2)" stroke="var(--off)" stroke-width="1.5"></rect>
+        <rect x="87" y="84" width="66" height="54" rx="7" fill="#000"></rect>
+        <text x="120" y="122" text-anchor="middle" font-size="32" font-weight="700" fill="#fff">24</text>
+        <circle cx="96" cy="156" r="5.5" fill="var(--off)"></circle><circle cx="144" cy="156" r="5.5" fill="var(--off)"></circle>
+        <rect x="110" y="154" width="20" height="4" rx="2" fill="var(--off)"></rect>
+      </svg>
+    </div>
+    <div class="conn-say" aria-live="polite">
+      <h1 id="connTitle">Connect your bridge</h1>
+      <p id="connMsg">Turn the bridge on and keep your phone near the bike.</p>
+      <p id="connNote" hidden></p>
+    </div>
+    <div class="conn-btns">
+      <button class="btn primary big" id="connectBtn" type="button">Connect</button>
+      <button class="btn primary big" id="copyLink" type="button" hidden>Copy the page’s link</button>
+      <a class="btn text" id="demoHint" href="?demo=1" hidden>Try demo mode</a>
+    </div>
   </div>
 
   <!-- RIDE -->
   <section class="view" id="view-ride" aria-label="Ride">
     <div class="chips" id="chips">
+      <span class="chip on" id="chipB">Bridge</span>
       <span class="chip" id="chipP" hidden><span id="chipPText">Pod</span></span>
       <span class="chip" id="chipZ"><span id="chipZText">Zwift</span></span>
       <span class="chip" id="chipV"><span id="chipVText">Calibrated</span></span>
@@ -62,8 +74,9 @@
       <span class="chip warn" id="chipY" hidden>Sending recording</span>
     </div>
     <div class="gear-wrap">
-      <div class="gear-ring">
-        <div class="gear-label">GEAR</div>
+      <div class="gear-ring" id="rideRing">
+        <svg class="segs" id="rideSegs" viewBox="0 0 320 320" aria-hidden="true"></svg>
+        <div class="gear-label">Gear</div>
         <div class="gear dim" id="gear">--</div>
       </div>
       <div class="gear-note" id="gearNote">Waiting for data</div>
@@ -71,8 +84,8 @@
     </div>
     <div class="tiles" id="tiles">
       <div class="tile"><div class="v" id="watts">--</div><div class="u">Watts</div></div>
-      <div class="tile"><div class="v" id="cad">--</div><div class="u">RPM</div><div class="src" id="cadSrc" hidden></div></div>
-      <div class="tile"><div class="v" id="res">--</div><div class="u">Resist %</div></div>
+      <div class="tile"><div class="v" id="cad">--</div><div class="u">rpm</div><div class="src" id="cadSrc" hidden></div></div>
+      <div class="tile res"><div class="u">Resistance</div><div class="v"><span id="res">--</span>%</div></div>
     </div>
   </section>
 
@@ -126,22 +139,16 @@
     </div>
 
     <!-- [v3.3] checkpoint after the gears going up -->
-    <div class="card saved-card" id="upSaved" role="region" aria-label="Ready to ride" hidden>
-      <svg class="su-ring" width="120" height="120" viewBox="0 0 170 170" aria-hidden="true">
-        <circle cx="85" cy="85" r="70" fill="none" stroke="var(--surface2)" stroke-width="12"></circle>
-        <circle cx="85" cy="85" r="70" fill="none" stroke="var(--ok)" stroke-width="12" stroke-dasharray="14.33 4" transform="rotate(-90 85 85)"></circle>
-        <path d="M62 86 L78 102 L110 68" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
-      </svg>
-      <h2>Ready to ride</h2>
-      <p class="su-p">Gears 1 to 24 are saved going up.</p>
-      <div class="su-better">
-        <div class="su-kick">Make it better <span>5 min</span></div>
-        <div class="t">Back down through the gears</div>
-        <div class="s">The numbers change later coming down, then close together. Go slowly. Stop any time; what’s done is kept.</div>
+    <div class="saved-card" id="upSaved" role="region" aria-label="Ready to ride" hidden>
+      <div class="su-hero">
+        <svg class="segs" viewBox="0 0 320 320" id="upSegs" aria-hidden="true"></svg>
+        <svg class="su-tick" viewBox="0 0 320 320" aria-hidden="true"><path d="M112 164 L146 198 L212 128" fill="none" stroke="var(--ok)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </div>
+      <h2>Ready to ride</h2>
+      <p class="su-p">Gears 1 to 24 are saved going up. Five more minutes coming back down makes them more accurate. You can stop any time; what’s done is kept.</p>
       <div class="btn-stack">
         <button class="btn primary big" id="upContinue" type="button">Continue down</button>
-        <button class="btn secondary wide" id="upLater" type="button">Ride now, finish later</button>
+        <button class="btn text" id="upLater" type="button">Ride now, finish later</button>
       </div>
     </div>
 
@@ -149,13 +156,13 @@
     <div class="card review" id="reviewCard" role="region" aria-label="Check these gears" hidden></div>
 
     <!-- [v3.3] the end of a calibration: every gear with how well it was captured, and "Improve" (#11) -->
-    <div class="card gears" id="gearList" role="region" aria-label="Your gears" hidden>
+    <div class="gears" id="gearList" role="region" aria-label="Your gears" hidden>
       <h2 id="glTitle">Calibration done</h2>
       <div class="su-status" id="glStatus" hidden></div>
       <!-- #43: a tapped gear's "why" takes the lead's place, in a slot of fixed height, so the buttons stay put -->
       <div class="gl-say"><p class="gl-lead" id="glLead"></p><p class="gl-why" id="glWhy" role="status"></p></div>
       <div class="gl-grid" id="glGrid"></div>
-      <div class="gl-legend" aria-hidden="true"><span><i class="q0"></i>Good</span><span><i class="q1"></i>Unsure</span><span><i class="q2"></i>Needs another look</span></div>
+      <div class="gl-legend" id="glLegend" aria-hidden="true"><span id="glLeg1"><i class="q1"></i>Unsure</span><span id="glLeg2"><i class="q2"></i>Needs another look</span></div>
       <div class="su-more" id="glMore" hidden></div>
       <div class="btn-stack" id="glBtns">
         <button class="btn primary wide" id="glImprove" type="button" hidden>Improve</button>
@@ -182,7 +189,8 @@
           <div class="cadticks" aria-hidden="true"><span id="rckCadT1"></span><span id="rckCadT2"></span></div>
         </div>
         <div class="gear-ring" role="img" id="rckRing" aria-label="Bridge gear">
-          <div class="gear-label">BRIDGE</div>
+          <svg class="segs" id="rckSegs" viewBox="0 0 320 320" aria-hidden="true"></svg>
+          <div class="gear-label">Bridge</div>
           <div class="gear dim" id="rckGear">--</div>
         </div>
         <div class="rck-note" id="rckNote" role="status"></div>
@@ -284,10 +292,6 @@
           <button class="linkbtn" id="onbHome" type="button" hidden>Back to your calibration</button>
         </div>
       </div>
-      <div class="onb-more">
-        <p class="small" id="storedMsg" role="status" hidden style="color:var(--warn);font-weight:600;margin:0"></p>
-        <p class="small muted" style="margin:0;text-align:center">Every finished calibration is saved on this phone. <button class="linkbtn" type="button" id="goSaved">See saved runs</button></p>
-      </div>
     </div>
 
     <div id="calActive" hidden>
@@ -376,33 +380,53 @@
       </div>
     </div>
 
-    <!-- #34: settings and raw data for testing, out of the rider's way -->
-    <details class="more-opts" id="calMore">
-      <summary>More options</summary>
-      <button class="switch-row" id="autoToggle" type="button" role="switch" aria-checked="mixed">
-        <span class="t" id="autoToggleT">Auto-capture</span>
-        <span class="switch" aria-hidden="true"></span>
-      </button>
-      <button class="switch-row" id="soundToggle" type="button" role="switch" aria-checked="true">
-        <span><span class="t">Sounds</span><br><span class="s">Rising: saved. Falling: not saved. Hear nothing? Turn silent mode off.</span></span>
-        <span class="switch" aria-hidden="true"></span>
-      </button>
-      <button class="btn secondary wide" id="saveStored" type="button">Save stored calibration</button>
-      <div class="card" id="pointsCard" hidden>
-        <h2>Captured points</h2>
-        <div class="small muted">x, y, z in µT. Right column: distance from the previous point (µT).</div>
-        <div class="plist" id="plist"></div>
-      </div>
-    </details>
   </section>
 
-  <!-- DIAGNOSE -->
-  <section class="view" id="view-diag" aria-label="Diagnose">
+  <!-- MORE: the connection, settings, and the tools for looking under the hood -->
+  <section class="view" id="view-more" aria-label="More">
+    <h1 class="page-h">More</h1>
+    <div class="list">
+      <div class="row"><span><span class="t">M3 Bridge</span><span class="s" aria-live="polite"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></span></span></div>
+      <button class="row danger" id="hdrBtn" type="button" hidden>Disconnect</button>
+    </div>
+    <div class="list">
+      <button class="row" id="themeBtn" type="button" role="switch" aria-checked="true"><span class="t">Dark mode</span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="soundToggle" type="button" role="switch" aria-checked="true"><span><span class="t">Sounds</span><span class="s">Rising: saved. Falling: not saved. Hear nothing? Turn silent mode off.</span></span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="autoToggle" type="button" role="switch" aria-checked="mixed"><span class="t" id="autoToggleT">Auto-capture</span><span class="switch" aria-hidden="true"></span></button>
+    </div>
+    <div class="list">
+      <button class="row" type="button" data-view="saved" id="goSaved"><span><span class="t">Saved runs</span><span class="s">Calibrations and recordings kept on this phone</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button class="row" type="button" data-view="diag"><span><span class="t">Diagnostic recording<span class="badge" id="diagBadge" hidden></span></span><span class="s">About 3 min on the bike</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+      <button class="row" type="button" data-view="console"><span><span class="t">Console</span><span class="s">Messages to and from the bridge</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
+    </div>
+    <p class="ver" id="pageVer"></p>
+  </section>
+
+  <!-- SAVED RUNS (under More) -->
+  <section class="view" id="view-saved" aria-label="Saved runs">
+    <button class="back" type="button" data-view="more"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 L2 9 L9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>More</button>
+    <h1 class="page-h">Saved runs</h1>
+    <div id="savedCard">
+      <p class="lead" id="savedInfo"></p>
+      <div class="list" id="savedList"></div>
+    </div>
+    <p id="storedMsg" class="stored-msg" role="status" hidden></p>
+    <button class="btn secondary wide" id="saveStored" type="button">Save the bridge’s calibration here</button>
+    <div class="card" id="pointsCard" hidden>
+      <h2>Captured points</h2>
+      <div class="small muted">x, y, z in µT. Right column: distance from the previous point (µT).</div>
+      <div class="plist" id="plist"></div>
+    </div>
+  </section>
+
+  <!-- DIAGNOSE (under More) -->
+  <section class="view" id="view-diag" aria-label="Diagnostic recording">
+    <button class="back" type="button" data-view="more"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 L2 9 L9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>More</button>
+    <h1 class="page-h">Diagnostic recording</h1>
     <div class="card result" id="diagResult" hidden></div>
 
     <div id="diagIdle">
       <div class="card">
-        <h2>Diagnostic run</h2>
         <p class="muted small">A guided recording of the raw magnetometer field while you move the lever, turn the crank and pedal. The bridge records 25 samples a second; afterwards the page downloads the recording and saves it on this phone. Needs firmware v2 with recording.</p>
         <ol class="dsteps" id="diagStepList"></ol>
         <p class="small muted" id="diagTotal" style="margin:8px 0 0"></p>
@@ -440,15 +464,12 @@
       <button class="btn danger wide" id="dCancel" type="button">CANCEL</button>
     </div>
 
-    <div class="card" id="savedCard">
-      <h2>Saved runs</h2>
-      <div class="small muted" id="savedInfo"></div>
-      <div id="savedList"></div>
-    </div>
   </section>
 
-  <!-- CONSOLE -->
+  <!-- CONSOLE (under More) -->
   <section class="view" id="view-console" aria-label="Console">
+    <button class="back" type="button" data-view="more"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 L2 9 L9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>More</button>
+    <h1 class="page-h">Console</h1>
     <div class="small muted" id="turnInfo" hidden></div>
     <div class="log" id="log" role="log" aria-live="off"></div>
     <button class="switch-row" id="rawToggle" type="button" role="switch" aria-checked="false">
@@ -470,20 +491,19 @@
 </main>
 
 <nav role="tablist" aria-label="Views">
-  <button type="button" role="tab" data-view="ride" aria-selected="true"><svg class="nav-ico" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M11 11 L15 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg><span>Ride</span></button>
-  <button type="button" role="tab" data-view="cal" aria-selected="false"><svg class="nav-ico" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M4 6 H18 M4 11 H18 M4 16 H12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path><circle cx="16" cy="16" r="2.5" fill="currentColor"></circle></svg><span>Setup<span class="badge" id="calBadge" hidden></span></span></button>
-  <button type="button" role="tab" data-view="diag" aria-selected="false"><svg class="nav-ico" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M3 13 H7 L9 6 L13 17 L15 11 H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Diagnose<span class="badge" id="diagBadge" hidden></span></span></button>
-  <button type="button" role="tab" data-view="console" aria-selected="false"><svg class="nav-ico" width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="3" y="4" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M7 9 L9.5 11 L7 13 M11 14 H15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>Console</span></button>
+  <button type="button" role="tab" data-view="ride" aria-selected="true"><svg class="nav-ico" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="5 2.46"></circle><circle cx="13" cy="13" r="3" fill="currentColor"></circle></svg><span>Ride</span></button>
+  <button type="button" role="tab" data-view="cal" aria-selected="false"><svg class="nav-ico" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 8 H12 M20 8 H22 M4 18 H6 M14 18 H22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path><circle cx="16" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2.4"></circle><circle cx="10" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2.4"></circle></svg><span>Setup<span class="badge" id="calBadge" hidden></span></span></button>
+  <button type="button" role="tab" data-view="more" aria-selected="false"><svg class="nav-ico" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="5" cy="13" r="2.4" fill="currentColor"></circle><circle cx="13" cy="13" r="2.4" fill="currentColor"></circle><circle cx="21" cy="13" r="2.4" fill="currentColor"></circle></svg><span>More<span class="badge" id="moreBadge" hidden></span></span></button>
 </nav>
 
 <!-- One gear, explained (the ruler): opens from a tapped gear on the list -->
 <div class="gs-back" id="gearSheet" hidden>
   <div class="gs" role="dialog" aria-modal="true" aria-labelledby="gsTitle" tabindex="-1">
     <div class="gs-head"><h2 id="gsTitle">Gear 4</h2><span class="gs-pill" id="gsPill"></span>
-      <button class="gs-x" id="gsClose" type="button" aria-label="Close"><svg width="10" height="10" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"></path></svg></button></div>
+      <button class="gs-x" id="gsClose" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3 L13 13 M13 3 L3 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg></button></div>
     <p class="gs-verdict" id="gsVerdict"></p>
     <div class="gs-viz" id="rulerViz" aria-hidden="true"></div>
-    <div class="gs-axis" aria-hidden="true"><span>‹ lower gears</span><span>higher gears ›</span></div>
+    <div class="gs-axis" aria-hidden="true"><span>Lower gears</span><span>Higher gears</span></div>
     <p class="gs-note" id="gsNote" hidden>Reconnect the bridge to redo or check this gear.</p>
     <button class="btn primary wide" id="gsKeep" type="button" hidden>Leave it for now</button>
     <button class="btn primary wide" id="gsRedo" type="button">Redo</button>

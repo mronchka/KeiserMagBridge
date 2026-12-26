@@ -78,17 +78,19 @@ function onbGo(delta) {
   renderOnb();
 }
 
-// The 25 points as dots on a circle around the disc (positions in % of the stage).
+// The points as segments on a circle around the disc (positions in % of the stage).
 function buildCalDots() {
   var box = $('calDots');
   if (box.children.length === TOTAL_POINTS) return;
   box.innerHTML = '';
+  // one segment per gear, as on the Ride ring. The 25th point (the top) is worked out by itself: it has none
   for (var i = 0; i < TOTAL_POINTS; i++) {
-    var a = (-90 + i * 360 / TOTAL_POINTS) * Math.PI / 180;
+    var deg = (i + .5) * 360 / GEARS, a = (deg - 90) * Math.PI / 180;
     var d = document.createElement('i');
     d.className = 'pt';
-    d.style.left = (50 + 46.67 * Math.cos(a)).toFixed(2) + '%';
-    d.style.top = (50 + 46.67 * Math.sin(a)).toFixed(2) + '%';
+    d.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+    d.style.left = (50 + 46 * Math.cos(a)).toFixed(2) + '%';
+    d.style.top = (50 + 46 * Math.sin(a)).toFixed(2) + '%';
     box.appendChild(d);
   }
 }
@@ -303,7 +305,7 @@ function renderCal() {
     else { head = 'Shift up to ' + n; sub = 'Stop the lever as soon as it shows ' + n + (crankMode ? '' : ', then stop pedalling'); }
     if (pressMode && !mustPass && !topStep && !gStage) {
       sub = step === 0 && !down && !redoing ? 'Keep pedalling, then tap the circle'
-        : 'When the console FIRST shows ' + pGear + ', tap the circle';
+        : 'Tap when the console first shows ' + pGear;
     }
   }
   // a refused tap changes the heading and the circle, not just the note under them: the board makes no
@@ -372,12 +374,15 @@ function renderCal() {
   setHidden('discCheck', look !== 'green' || bFlash);
   setHidden('discCrank', look !== 'learn');
   var tapHint = state.discTap && look === 'grey';
-  setHidden('discTurns', look !== 'learn' && !tapHint);
+  var turnHint = look === 'blue' && pressMode;   // (which turn it is on, inside the circle)
+  setHidden('discTurns', look !== 'learn' && !tapHint && !turnHint);
+  if (turnHint) $('discTurns').textContent = 'Turn ' + Math.min(3, turns + 1) + ' of 3';
   var tapText = state.sweepTap ? (sweepIsDown(s) ? 'Tap at bottom' : 'Tap at top') : refused ? 'Tap again' : gw ? gw.tap : 'Tap to save';
   if (tapHint && $('discTurns').textContent !== tapText) $('discTurns').textContent = tapText;
   if (showNum) {
+    $('discLbl').classList.toggle('unit', confirming);
     if (confirming) {
-      $('discLbl').textContent = 'RPM';
+      $('discLbl').textContent = 'rpm';
       $('discBig').textContent = fin(s.cad) && s.cad > 0 ? String(Math.round(s.cad)) : '--';
     } else if (sweeping) {
       $('discLbl').textContent = 'LEVER';
@@ -481,7 +486,10 @@ function renderCal() {
   var noPoint = learning || confirming || sweeping;
   $('calActive').classList.toggle('nopoint', noPoint && !sweeping);   // (the sweep has no buttons under the circle: the circle's full size)
   $('calActive').classList.toggle('redoing', redoing);
+  $('calActive').classList.toggle('downs', down || pass === 'rd');   // (down point n is gear n-1: the ring turns by one gear)
+  $('calActive').classList.toggle('downpass', down);
   setHidden('calCount', noPoint);
+  $('calCount').className = v32 && !down && !redoing && !topStep && !(state.learnFailed && step === 0) ? 'on-ring' : '';   // (the ring shows it: for screen readers only)
   var gst = gStage ? gearStages(pGear) : null;
   var n24 = Math.min(TOTAL_POINTS - 1, step + 1);
   $('calCount').textContent = gStage ? 'Redo gear ' + pGear + ' · step ' + (gst.indexOf(gStage) + 1) + ' of ' + gst.length
@@ -617,7 +625,9 @@ function renderBadge() {
   var resultWaits = r && r.type && !state.resultHidden && !(isV33() && r.type === 'K' && r.ok);   // (#78: v3.3: the gear list has it)
   b.hidden = state.view === 'cal' || !(calActive || resultWaits || reviewItems().length);
   var ph = diag.phase;
-  setHidden('diagBadge', state.view === 'diag' || ph === 'idle' || ph === 'done' || ph === 'error');
+  var dq = ph === 'idle' || ph === 'done' || ph === 'error';
+  setHidden('diagBadge', dq);
+  setHidden('moreBadge', dq || ['more', 'diag'].indexOf(state.view) >= 0);
 }
 
 function pointLabel(n) {
