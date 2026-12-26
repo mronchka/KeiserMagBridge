@@ -159,7 +159,7 @@ function toast(msg) {
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 1800);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, Math.max(1800, 1000 + String(msg).length * 55));   // (long ones stay long enough to read)
 }
 
 // ===================================================================

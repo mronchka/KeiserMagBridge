@@ -297,18 +297,18 @@ main {
 #calActive { display: flex; flex-direction: column; align-items: stretch; gap: var(--gap); }
 /* cadence dot: one dot carrying the rpm, green at any workable pace, red when too slow
    or too fast for turn detection. Only out-of-range or stopped gets words underneath. */
-.cadg { align-self: stretch; display: flex; flex-direction: column; padding: 18px 30px 0; }
+.cadg { align-self: stretch; display: flex; flex-direction: column; padding: 20px 30px 0; }
 .cadg-dot {
-  position: absolute; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%;
+  position: absolute; top: 50%; width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center; line-height: 1;
-  background: var(--ok); color: var(--ok-ink); font-size: .72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--ok); color: var(--ok-ink); font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums;
   box-shadow: 0 0 0 3px var(--bg), 0 2px 8px rgba(0, 0, 0, .35);
   transition: background-color .25s, color .25s;
 }
 .cadg-dot.bad { background: var(--bad); color: var(--bad-ink); }
 .cadg-dot.idle { background: var(--surface2); color: var(--muted); }
-.cadg-cap { text-align: center; font-size: .88rem; font-weight: 600; margin-top: 2px; min-height: 1.3em; }
-.cadticks { position: relative; height: 14px; margin-top: 14px; font-size: .68rem; font-weight: 600; color: var(--muted); }
+.cadg-cap { text-align: center; font-size: .88rem; font-weight: 600; margin-top: 2px; line-height: 1.3; min-height: 1.3em; }
+.cadticks { position: relative; height: 16px; margin-top: 20px; font-size: .85rem; line-height: 1; font-weight: 600; color: var(--muted); }
 .cadticks span { position: absolute; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
 .cadg-cap.bad { color: var(--bad); }
 .cadg-cap.warn { color: var(--warn); }
@@ -337,7 +337,7 @@ main {
 .disc[role="button"]:active { transform: scale(.97); }
 .disc[role="button"]:focus-visible { outline: 3px solid var(--accent); outline-offset: 6px; border-radius: 50%; }
 .disc.press .face { stroke: var(--accent); stroke-width: 4; }
-.disc.press .turns { color: var(--accent); font-size: min(.95rem, 7cqw); margin-top: 3cqw; }   /* (scales with the circle) */
+.disc.press .turns { color: var(--accent); font-size: min(1.25rem, 9cqw); margin-top: 3cqw; }   /* (scales with the circle) */
 /* a tap the bridge refused: amber, so it doesn't look like the tap was missed */
 .disc.refused .face { stroke: var(--warn); stroke-width: 7; }
 .disc.refused .turns { color: var(--warn); }
@@ -369,10 +369,12 @@ main {
 .disc-in .chk { width: 36%; height: 36%; }
 .disc-in .chk path { stroke: var(--ok-ink); }
 .disc-in .crank { width: 27%; height: 27%; color: var(--accent); animation: crank-spin 1.2s linear infinite; }
-.cal-say { text-align: center; padding: 0 12px; min-height: 64px; }
-.cal-say .h { font-size: 1.75rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
-.cal-say .s { font-size: 1rem; color: var(--muted); margin-top: 6px; line-height: 1.3; }
-#calCount { text-align: center; color: var(--muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.cal-say { text-align: center; padding: 0 4px; min-height: 64px; }
+/* Read from the saddle, about 65 cm away: the instruction is body-coloured and grows with the screen's
+   height (17 px on a 667 px phone, 21 px on an iPhone 16); it was 16 px grey on both. */
+.cal-say .h { font-size: clamp(1.75rem, 3.9vh, 2rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; }
+.cal-say .s { font-size: clamp(1rem, 2.5vh, 1.35rem); color: var(--text); margin-top: 6px; line-height: 1.3; }
+#calCount { text-align: center; color: var(--muted); font-size: clamp(.9rem, 2.1vh, 1.1rem); font-variant-numeric: tabular-nums; }
 .cal-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .cal-btns .capture { grid-column: 1 / -1; min-height: 56px; font-size: 1rem; }
 /* auto-capture on: CAPTURE is a small secondary "Capture now" */
@@ -411,7 +413,7 @@ main {
 .stage .pt.down { background: var(--accent); }
 .stage .pt.ring { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 /* [v3.2] N,behind: the agreeing turns sit behind the previous point */
-.behind-hint { color: var(--warn); padding: 0 16px; font-size: .95rem; font-weight: 600; line-height: 1.35; text-align: center; }   /* #88: a line, not a box */
+.behind-hint { color: var(--warn); padding: 0 8px; font-size: clamp(.95rem, 2.3vh, 1.2rem); font-weight: 600; line-height: 1.35; text-align: center; }   /* #88: a line, not a box */
 .behind-hint b { color: inherit; }
 .btn.skipdown { display: block; margin: 2px auto 0; min-height: 40px; padding: 4px 16px; font-size: .95rem; background: transparent; color: var(--accent); font-weight: 500; }
 .btn.skipdown.armed { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
@@ -428,7 +430,7 @@ main {
 .disc.paused .face { fill: var(--surface); stroke: var(--surface2); }
 .disc.paused .big { color: var(--muted); }
 .disc.back .face { stroke: var(--text); stroke-width: 4; }
-.stop-note { text-align: center; color: var(--muted); font-size: .88rem; line-height: 1.35; padding: 0 16px; }
+.stop-note { text-align: center; color: var(--muted); font-size: clamp(.88rem, 2vh, 1.05rem); line-height: 1.35; padding: 0 16px; }
 /* [v3.3] cadence guide: green window for the gear you're in, marker for your rpm */
 .cadbar { position: relative; height: 4px; border-radius: 2px; background: var(--surface2); }
 .cadbar .win { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: var(--ok); }
@@ -534,7 +536,7 @@ main {
 .rck-task { font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
 .rck .gear-ring { --ring: max(120px, min(46vw, 22vh, 200px)); border-width: 6px; align-self: center; }
 #rckRun:has(#rckPick:not([hidden])) .gear-ring { --ring: 88px; border-width: 4px; }
-.rck-cad { padding: 12px 14px 0; }
+.rck-cad { padding: 16px 14px 0; }
 .rck-q { font-size: 1.3rem; font-weight: 700; line-height: 1.35; text-align: center; }
 .rck-note { text-align: center; color: var(--warn); font-weight: 600; font-size: .95rem; min-height: 1.4em; }
 .rck .cal-btns .btn { min-height: 52px; font-size: 1rem; }
@@ -840,6 +842,6 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 .gs-note { margin: 0; font-size: .9rem; color: var(--warn); font-weight: 600; }
 .gs-hint { margin: 0; font-size: .82rem; color: var(--muted); text-align: center; }
 /* the cadence check's two buttons need a little more room (#115) */
-#calActive:has(#btnRelearn:not([hidden])) { --sx2: 16px; }
+#calActive:has(#btnRelearn:not([hidden])) { --sx2: 24px; }
 .gs-btns .btn { flex: 1; min-height: 48px; }
 .gs .btn.secondary { background: var(--surface2); border-color: var(--line); }

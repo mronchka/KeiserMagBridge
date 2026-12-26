@@ -281,7 +281,7 @@ function renderCal() {
     else { head = 'Shift up to ' + n; sub = 'Stop the lever as soon as it shows ' + n + (crankMode ? '' : ', then stop pedalling'); }
     if (pressMode && !mustPass && !topStep && !gStage) {
       sub = step === 0 && !down && !redoing ? 'Keep pedalling, then tap the circle'
-        : 'Keep pedalling. When the console shows ' + pGear + ', tap the circle';
+        : 'When the console FIRST shows ' + pGear + ', tap the circle';
     }
   }
   // a refused tap changes the heading and the circle, not just the note under them: the board makes no
@@ -468,7 +468,7 @@ function renderCal() {
     : step + ' of ' + TOTAL_POINTS + ' positions saved';   // #33 (25 positions: the bottom, 23 gear changes, the top)
   // [v3.3] on the gear steps: stopping is fine
   var holdMethod = state.learnFailed && v3 && !redoing;
-  setHidden('stopNote', !((v33 && (flow === 4 || flow === 5) && !redoing && !paused && !checking) || holdMethod));
+  setHidden('stopNote', !((v33 && (flow === 4 || flow === 5) && !redoing && !paused && !checking && (down || step < 3)) || holdMethod));   // (said at the first gears, then out of the way)
   var whyShown = step === 0 && !!state.learnWhy;   // (calCount says it there)
   var sn = holdMethod ? (whyShown ? 'So ' : 'Crank not found' + (state.learnWhy ? ' (' + learnWhyText() + ')' : '') + ': ') +
       (v33 ? 'the sweep is skipped, and ' : '') + 'you stop pedalling at each gear.'
