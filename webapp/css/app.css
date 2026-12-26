@@ -541,6 +541,7 @@ main {
 .rck-task { font-size: 1.25rem; font-weight: 700; line-height: 1.35; }
 .rck .gear-ring { --ring: max(120px, min(46vw, 22vh, 200px)); border-width: 6px; align-self: center; }
 #rckRun:has(#rckPick:not([hidden])) .gear-ring { --ring: 88px; border-width: 4px; }
+#rckRun:has(#rckPick:not([hidden])) .rck-cad { display: none; }   /* (picking the console's gear: the pace doesn't matter, and it fits a 667 px phone) */
 .rck-cad { padding: 16px 14px 0; }
 .rck-q { font-size: 1.3rem; font-weight: 700; line-height: 1.35; text-align: center; }
 .rck-note { text-align: center; color: var(--warn); font-weight: 600; font-size: .95rem; min-height: 1.4em; }
