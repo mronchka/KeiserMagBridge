@@ -119,7 +119,10 @@ body.calfocus .top-x {
 .top-x svg { width: 16px; height: 16px; flex: none; }
 .top-x .lbl { display: none; font-size: .9rem; font-weight: 600; white-space: nowrap; }
 body.calfocus .top-x.armed { background: var(--bad); color: var(--bad-ink); padding: 0 16px 0 14px; }
-.top-x.armed .lbl { display: inline; }
+.top-x.armed .lbl, .top-x.fin .lbl { display: inline; }
+/* coming down: "Finish" (it keeps what is measured), not a bare x */
+body.calfocus .top-x.fin { padding: 0 16px; }
+.top-x.fin svg { display: none; }
 body.calfocus .top-x.armed ~ .top-title { visibility: hidden; }
 body.calfocus .top-undo {
   display: inline-flex; align-items: center; justify-content: flex-end; flex: none; min-width: 64px; height: 44px; padding: 0 4px;
@@ -142,8 +145,6 @@ body.calfocus #calActive:has(#confirmBtns:not([hidden])) .cal-btns { margin-top:
 /* press mode: no CAPTURE button; its row is the circle's (on both passes: "Finish without the down pass"
    sits in the line under the circle) */
 #calActive:has(#btnCapture[hidden]):not(.nopoint) { --sx1: -50px; }
-#calActive:has(#btnCapture:not([hidden])):has(#btnSkipDown:not([hidden])) { --sx1: 44px; }   /* (auto mode: CAPTURE and the down pass's button both need room) */
-.cal-foot:has(#btnSkipDown:not([hidden])) #stopNote, .cal-foot:has(#behindHint:not([hidden])) #btnSkipDown { display: none; }
 /* #88: notes take the count's place under the circle (.cal-foot), so nothing else resizes the circle */
 .cal-foot { min-height: 3.4rem; }
 .cal-foot:has(#behindHint:not([hidden])) #calCount, .cal-foot:has(#behindHint:not([hidden])) #stopNote { display: none; }
@@ -420,8 +421,6 @@ main {
 /* [v3.2] N,behind: the agreeing turns sit behind the previous point */
 .behind-hint { color: var(--warn); padding: 0 8px; font-size: clamp(.95rem, 2.3vh, 1.2rem); font-weight: 600; line-height: 1.35; text-align: center; }   /* #88: a line, not a box */
 .behind-hint b { color: inherit; }
-.btn.skipdown { display: block; margin: 2px auto 0; min-height: 40px; padding: 4px 16px; font-size: .95rem; background: transparent; color: var(--accent); font-weight: 500; }
-.btn.skipdown.armed { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
 #calActive.redoing .cal-btns .btn.danger { grid-column: 1 / -1; }
 /* [v3.3] one flow of numbered steps: "Step 3 of 6 · Sweep the lever" and 6 small segments */
 .crumbs { display: flex; flex-direction: column; gap: 8px; }

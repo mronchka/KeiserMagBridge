@@ -349,7 +349,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.upPass(['u,20']);
     app.$('upContinue').click();
     await app.downPass(23, 12);
-    app.$('btnSkipDown').click(); await app.advance(0.5); app.$('btnSkipDown').click();   // Finish without the down pass (two taps, #61)
+    app.$('topX').click(); await app.advance(0.5); app.$('topX').click();   // Finish, in the top bar (two taps, #61)
     await app.f('K,1,120.0,3.00,6,saved');
     await app.f('F,u,20,behind,1.0,2.0,3.0');
     await app.f('F,end,1');

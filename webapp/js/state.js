@@ -153,6 +153,7 @@ var state = {
   v33: false,          // [v3.3] S lines carry the flow step and step count (16 fields)
   newerLines: 0,       // [v3.3] status lines longer than this page knows (a newer bridge)
   place: null,         // [v3.3] step 1 on screen: {x: last X line, xOn: we switched the stream on}
+  sweepTap: false, sweepSent: null,   // (issue 4) the circle ends each half of the sweep: may it be tapped, and the last tap {pass, at}
   sweepNexts: 0,       // [v3.3] Next taps during the sweep (0 = going up, 1 = coming down)
   survey: null,        // [v3.3] Z line: {noise, pathLen, spot, offMedian, verdict}
   upSaved: false,      // [v3.3] checkpoint: the up pass is saved; waiting for "Continue down" or "Later"

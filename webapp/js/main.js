@@ -78,7 +78,6 @@ $('btnUndo').addEventListener('click', undoTap);
 $('btnRedo').addEventListener('click', function () { send('u'); });   // [v3.1] cal=5: redo the questioned point
 $('btnKeep').addEventListener('click', function () { send('n'); });   // [v3.1] cal=5: capture anyway
 $('btnConfirm').addEventListener('click', function () {
-  if (state.v33 && state.s && state.s.flow === 3) { state.sweepNexts++; render(); }   // [v3.3] sweep: up, then down
   send('n');
 });
 $('btnRelearn').addEventListener('click', function () { send('l'); });
@@ -95,7 +94,17 @@ renderSoundToggles();
 // [v3.4] press to capture: a tap on the circle (or Enter / Space on it) is the press
 function pressDisc() {
   if (!state.discTap || !state.s) return;
-  if (Date.now() - (state.pressSentAt || 0) < 600) return;   // (a double tap is one press)
+  if (state.sweepTap) {   // [v3.3] the sweep: at the top, then at the bottom. One tap each: the next one waits for the bridge to change direction
+    if (state.sweepSent && Date.now() - state.sweepSent.at < 1500) return;
+    state.sweepSent = { pass: state.s.pass, at: Date.now() };
+    state.sweepNexts++;
+    send('n');
+    render();
+    return;
+  }
+  if (state.s.flags.I) return;   // (measuring already)
+  if (state.pressSentAt && state.pressKey === state.s.pass + state.s.step && Date.now() - state.pressSentAt < PRESS_WAIT_MS) return;   // (the same press, tapped again)
+  if (Date.now() - (state.pressSentAt || 0) < 600) return;
   state.pressSentAt = Date.now(); state.pressKey = state.s.pass + state.s.step;
   send('n');
   render();
@@ -112,19 +121,21 @@ function disarmCancel() {
   b.classList.remove('armed');
   b.textContent = 'CANCEL';
   $('topX').classList.remove('armed');
+  if (state.s) setTimeout(render, 0);
 }
 function cancelTap() {
   var b = $('btnCancel');
   if (Date.now() < cancelArmedUntil && Date.now() > cancelArmedUntil - 2600) {   // (#61: not within 0.4 s: a double-tap)
     clearTimeout(cancelTimer);
     disarmCancel();
-    if (state.s && state.s.pass === 'd' && state.s.cal !== 7) state.stopSent = true;   // ends the down pass (K): no auto step 6
-    send('x');
+    if (canFinishDown(state.s)) { state.stopSent = true; send('s'); }   // ends the down pass and saves it (K): no auto step 6
+    else send('x');
   } else {
     cancelArmedUntil = Date.now() + 3000;
     b.classList.add('armed');
     b.textContent = 'TAP AGAIN TO STOP';
     $('topX').classList.add('armed');
+    render();
     clearTimeout(cancelTimer);
     cancelTimer = setTimeout(disarmCancel, 3000);
   }
@@ -148,10 +159,6 @@ $('resultCard').addEventListener('click', function (ev) {
   if (t && t.closest && t.closest('[data-dismiss]')) { state.resultHidden = true; renderResult(); renderBadge(); }
 });
 
-// [v3.2] down pass: skip the rest and save (s), second tap confirms
-$('btnSkipDown').addEventListener('click', function () {
-  twoTap($('btnSkipDown'), 'Tap again to finish now', function () { state.stopSent = true; send('s'); });
-});
 
 // [v3.2] review card
 $('reviewCard').addEventListener('click', function (ev) {

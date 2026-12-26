@@ -159,7 +159,7 @@ function isIOS() {
 }
 function openPlace() {
   if (state.conn !== 'connected') { toast('Not connected'); return; }
-  state.place = { x: null };
+  state.place = { x: null, at: Date.now() };
   // placement stream on (swing restarts from zero), unless the board says it already is
   if (!(state.v33 && state.s && state.s.cal === 0 && state.s.flow === 1)) send('v');
   setHidden('lockTip', !isIOS());
@@ -173,6 +173,7 @@ function closePlace(stopStream) {
   if (stopStream && state.conn === 'connected') send('v', true);   // placement stream off
 }
 
+var PLACE_TRY_MS = 12000;   // step 1: time to move the lever before a small swing counts as a weak spot
 function zoneOf(v, z) { return !fin(v) ? 'none' : v >= z.great ? 'great' : v >= z.good ? 'good' : 'weak'; }
 var ZONE_WORD = { none: '', weak: 'Weak', good: 'Good', great: 'Great' };
 function setCapsule(prefix, v, z, text) {
@@ -217,6 +218,9 @@ function renderPlace() {
   } else if (headZone === 'weak') {
     cls = 'weak'; vi = '!'; vt = 'Too close to the magnets';
     vs = 'The sensor is nearly saturated. Move the board a little further away.';
+  } else if (swZone === 'weak' && Date.now() - (state.place.at || 0) < PLACE_TRY_MS) {
+    // (nothing is wrong yet: the swing only grows once the lever has been to the top)
+    vt = 'Move the lever'; vs = 'Slowly all the way up, then all the way back down.';
   } else if (swZone === 'weak') {
     cls = 'weak'; vi = '!'; vt = 'Move closer to the magnets';
     vs = 'Move the lever all the way from the bottom to the top first. If the swing stays low, mount the board closer to the magnets.';
@@ -233,7 +237,7 @@ function renderPlace() {
   if ($('placeVt').textContent !== vt) $('placeVt').textContent = vt;
   if ($('placeVs').textContent !== vs) $('placeVs').textContent = vs;
   $('placeNext').disabled = state.conn !== 'connected';
-  $('placeNext').textContent = cls === 'weak' ? 'Next anyway' : 'Next';
+  $('placeNext').textContent = cls === 'good' ? 'Next' : 'Next anyway';
 }
 
 // ===================================================================
