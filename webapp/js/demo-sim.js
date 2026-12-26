@@ -408,6 +408,7 @@ function Simulator(startCalibrated) {
   }
 
   // [v3.5] a gear redo's stage is done: on to the next, or save both points
+  var lastGearRedo = 0;
   function gearStageDone() {
     var g = step + 1, gs = gStage();
     pressArmed = false; pressEarly = false; pressRefused = false;
@@ -420,6 +421,7 @@ function Simulator(startCalibrated) {
       downPts[g + 1] = downXYZ(g + 1); resolved['d' + (g + 1)] = true;
       out('C,down,' + (g + 1) + ',' + xyzStr(downPts[g + 1], 0.05));
       out('E,ok,saved');
+      lastGearRedo = g;   // (the simulated rider is back in this gear: the first spot of the gear above)
       saveAll('Gear ' + g + ' redone and saved.');
       return;
     }
@@ -516,7 +518,7 @@ function Simulator(startCalibrated) {
       startDown();
       return;
     }
-    if (k === 'V' && DEMO_V34) { out(DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
+    if (k === 'V' && DEMO_V34) { out(DEMO_V36 ? 'E,ok,v3.6' : DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
     if (k === 'H' && DEMO_V35) { textOn = a[1] !== '0'; out('E,ok,text,' + (textOn ? 'on' : 'off')); return; }   // [v3.5]
     if (k === 'A' && DEMO_V34) {
       if (a[1] === 'press') { press = true; auto = false; pressArmed = false; }
@@ -534,7 +536,7 @@ function Simulator(startCalibrated) {
       if (!(point >= 1 && point <= 24)) { out('E,fail,no such gear'); return; }
       if (cal !== 0) { out('E,fail,busy calibrating'); return; }
       if (!calValid) { out('E,fail,needs a saved calibration made while pedalling'); return; }
-      passName = point <= 1 ? 'g3' : 'g1'; step = point - 1; cal = 1; stab = 0; agree = 0; phase = 'move'; phaseT = 0;
+      passName = point <= 1 ? 'g3' : 'g1'; step = point - 1; cal = 1; stab = 0; agree = 0; phase = lastGearRedo === point - 1 ? 'settle' : 'move'; phaseT = 0; lastGearRedo = 0;
       mflag = false; wSent = 0; pressArmed = false; pressRefused = false; flowStep = 6;
       out('E,ok,redo');
       out(point <= 1 ? 'Redo gear 1: shift up into gear 2, then press.' : 'Redo gear ' + point + ': shift down into gear ' + (point - 1) + ', then press.');
@@ -567,6 +569,7 @@ function Simulator(startCalibrated) {
   // the current F list without sending it
   function sendFList() {
     var l = [];
+    DEMO_FLAGS.forEach(function (k) { if (!resolved[k]) l.push({ pass: k.charAt(0), point: +k.slice(1) }); });
     if (DEMO_REVIEW) {
       if (!resolved.u20) l.push({ pass: 'u', point: 20 });
       if (!resolved.d23 && downPts[23]) l.push({ pass: 'd', point: 23 });
@@ -737,7 +740,7 @@ function Simulator(startCalibrated) {
       case 'k':
         if (!calValid) { out('Q,none'); break; }
         PATH.forEach(function (p, i) {
-          out('Q,' + (i + 1) + ',' + p[0].toFixed(1) + ',' + p[1].toFixed(1) + ',' + p[2].toFixed(1));
+          out('Q,' + (i + 1) + ',' + (p[0] + (DEMO_V36 ? 0.5 : 0)).toFixed(1)   /* (v3.6 stores averages, not the C lines) */ + ',' + p[1].toFixed(1) + ',' + p[2].toFixed(1));
         });
         if (DEMO_V32) {
           for (var qd = TOTAL_POINTS - 2; qd >= 2; qd--) if (downPts[qd]) out('Q,down,' + qd + ',' + xyzStr(downPts[qd], 0));

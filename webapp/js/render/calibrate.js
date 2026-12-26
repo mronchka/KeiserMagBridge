@@ -117,11 +117,12 @@ function renderCal() {
   }
   // #85: the bridge says it is calibrated and the page is reading that calibration (at most 3 tries)
   var reading = !lostRun && homeListDue() && !state.homeRead && !homeListShown() && (state.homeTries || 0) < 3 && !state.homeWalk;
+  reading = reading || (!lostRun && runReadback());
   setHidden('calReading', !reading);
   // Setup's welcome and plan stand where the walkthrough was (the walkthrough itself stays hidden)
-  var introShow = !(lostRun || reading || homeListShown() || !!state.improving || (!$('calResume').hidden && !state.homeWalk));
+  var introShow = !(lostRun || reading || homeListShown() || !!state.improving);
   setHidden('onb', true);
-  renderSetupIntro(introShow && !active && !placing && !saved);   // #12 (#38: nor under an Improve pass; #58: nor under the resume card): the stored calibration's gear list instead of the walkthrough (Calibrate again shows it)
+  renderSetupIntro(introShow && !active && !placing && !saved);   // #12 (#38: nor under an Improve pass): the stored calibration's gear list instead of the walkthrough (Calibrate again shows it)
   setHidden('onbHome', !(state.homeWalk && state.homeRead && state.points.length === TOTAL_POINTS));   // #26: and back
   setHidden('calActive', !active);
   // the intro card before part 2 (press mode: the board waits for the first tap)
@@ -147,7 +148,25 @@ function renderCal() {
   // focused screen while a calibration step is on: no tab bar, the (x) Calibrate Undo bar
   state.calFocus = active || placing || saved || ((checkRun || checkDone || checkOffer || gearsShown) && connected);
   applyCalFocus();
-  $('topX').setAttribute('aria-label', active ? 'Cancel calibration' : placing ? 'Back' : saved ? 'Later' : checkDone ? 'Close' : checkOffer || gearsShown ? 'Finish and ride' : 'Stop the gear check');
+  var fin2 = canFinishDown(s);   // coming down, everything measured is saved: the top bar says Finish, not a bare x
+  $('topX').classList.toggle('fin', fin2);
+  var xl = document.querySelector('#topX .lbl'), xt = !$('topX').classList.contains('armed') ? 'Finish' : fin2 ? 'Tap again to finish' : 'Tap again to stop';
+  if (xl && (fin2 || xt !== 'Finish') && xl.textContent !== xt) xl.textContent = xt;
+  $('topX').setAttribute('aria-label', fin2 ? 'Finish here: the gears measured so far are kept' : active ? 'Cancel calibration' : placing ? 'Back' : saved ? 'Later' : checkDone ? 'Close' : checkOffer || gearsShown ? 'Finish and ride' : 'Stop the gear check');
+  if (!active && betweenGears()) {   // [v3.5] between two gears of an Improve pass: the circle stays, no card
+    var doneG = (state.improving.done || []).slice(-1)[0], nextG = itemGear(reviewItems().filter(function (it) { return itemGear(it) !== doneG; })[0] || reviewItems()[0]);
+    var last = doneG === nextG;
+    setHidden('calActive', false); setHidden('calIdle', true); setHidden('stage', false); setHidden('calSay', false);
+    setHidden('calCheck', true); setHidden('behindHint', true); setHidden('stopNote', true); setHidden('confirmBtns', true); setHidden('btnCapture', true); setHidden('cadG', true);
+    setHidden('discNum', true); setHidden('discTurns', true); setHidden('discCrank', !!doneG); setHidden('discCheck', !doneG);
+    setHidden('ringTrack', true); setHidden('ringFill', true);
+    $('disc').className = 'disc' + (doneG ? ' green' : ' learn'); state.discTap = false;
+    $('calHead').textContent = doneG ? 'Gear ' + doneG + ' saved' : 'Redo gear ' + nextG;
+    $('calSub').textContent = !doneG ? 'Start pedalling' : last ? 'Checking all the gears' : 'Next: gear ' + nextG;
+    setHidden('calCount', true); setHidden('topUndo', true);
+    state.calFocus = true; applyCalFocus();
+    return;
+  }
   if (!active) { setHidden('topUndo', true); if (cancelArmedUntil) disarmCancel(); return; }
 
   buildCalDots();
@@ -190,6 +209,8 @@ function renderCal() {
   var gFlash = gStage && state.gearStageAt && now - state.gearStageAt < CAPTURE_FLASH_MS;
   var pressMode = pressOn && s.cal === 1 && !learning && !confirming && !sweeping && !checking;
   var pkey = s.pass + s.step;
+  // (issue 4) the sweep's two ends are taps on the circle too
+  state.sweepTap = sweeping && connected && s.cal === 6 && !(state.sweepSent && state.sweepSent.pass === s.pass && now - state.sweepSent.at < 6000);
   var pressing = pressMode && (!!s.flags.I || (!!state.pressSentAt && now - state.pressSentAt < PRESS_WAIT_MS && state.pressKey === pkey));
   var refused = pressMode && !pressing && !!state.pressRefused && state.pressRefused.key === pkey;
   var topStep = v32 && step >= TOTAL_POINTS - 1 && !down && !redoing;   // (worked out by itself)
@@ -199,7 +220,7 @@ function renderCal() {
   if (learning) {
     look = 'learn';
     head = noiseTurns ? 'Keep pedalling' : 'Pedal steadily';
-    sub = noiseTurns ? 'Lever still for a few more turns' : 'Any comfortable pace, and keep the lever still';
+    sub = noiseTurns ? 'Lever still for a few more turns' : 'Lever all the way down. Leave it there.';   // (issue 4: the sweep starts from here)
   } else if (confirming) {
     look = 'confirm';
     head = 'Matches the console?';
@@ -212,7 +233,7 @@ function renderCal() {
     look = 'grey';
     var sweepDown = sweepIsDown(s);
     head = sweepDown ? 'Slowly back down to the bottom' : 'Slowly push the lever up';
-    sub = sweepDown ? 'Keep pedalling, then tap Next' : 'As far as you can still pedal, then tap Next';
+    sub = sweepDown ? 'Tap the circle at the bottom' : 'From the bottom to as far as you can still pedal, then tap the circle';
   } else if (gFlash && !(s.flags.I || (state.pressSentAt && now - state.pressSentAt < PRESS_WAIT_MS))) {
     look = 'green';   // [v3.5] that stage is done: on to the next
     head = 'Got it';
@@ -336,14 +357,15 @@ function renderCal() {
   // disc
   $('disc').className = 'disc' + (look === 'blue' ? ' blue' : look === 'green' ? ' green' : look === 'amber' ? ' amber' : look === 'learn' ? ' learn' : look === 'paused' ? ' paused' : '') +
     ((flash || bFlash) && look === 'green' ? ' pop' : '') + (mustPass && look === 'grey' ? ' back' : '') +
-    (pressMode && !mustPass && !topStep && look === 'grey' ? ' press' : '') + (refused ? ' refused' : '');
-  // [v3.4] where a tap counts: waiting at a gear, measuring (a new tap starts again), paused
+    (state.sweepTap || (pressMode && !mustPass && !topStep && look === 'grey') ? ' press' : '') + (refused ? ' refused' : '');
+  // [v3.4] where a tap counts: waiting at a gear, paused
   // (also during "Got it": a quick tap for the next gear counts, as on the board)
-  state.discTap = pressMode && !mustPass && !topStep && connected && (look === 'grey' || look === 'blue' || look === 'paused' || look === 'green');
+  // (not while it measures: another tap would start the measurement again; Undo tap is for that)
+  state.discTap = state.sweepTap || (pressMode && !mustPass && !topStep && connected && !pressing && (look === 'grey' || look === 'paused' || look === 'green'));
   var disc = $('disc');
   if (state.discTap) {
     disc.setAttribute('role', 'button'); disc.tabIndex = 0;
-    disc.setAttribute('aria-label', 'Tap when the console shows gear ' + pGear);
+    disc.setAttribute('aria-label', state.sweepTap ? (sweepIsDown(s) ? 'Tap at the bottom' : 'Tap at the top') : gw && (gStage === 1 || gStage === 3) ? 'Tap when you are in gear ' + gw.num : 'Tap when the console shows gear ' + pGear);
   } else if (disc.getAttribute('role')) { disc.removeAttribute('role'); disc.removeAttribute('tabindex'); disc.removeAttribute('aria-label'); }
   var showNum = look !== 'learn' && (look !== 'green' || bFlash);
   setHidden('discNum', !showNum);
@@ -351,7 +373,7 @@ function renderCal() {
   setHidden('discCrank', look !== 'learn');
   var tapHint = state.discTap && look === 'grey';
   setHidden('discTurns', look !== 'learn' && !tapHint);
-  var tapText = refused ? 'Tap again' : gw ? gw.tap : 'Tap to save';
+  var tapText = state.sweepTap ? (sweepIsDown(s) ? 'Tap at bottom' : 'Tap at top') : refused ? 'Tap again' : gw ? gw.tap : 'Tap to save';
   if (tapHint && $('discTurns').textContent !== tapText) $('discTurns').textContent = tapText;
   if (showNum) {
     if (confirming) {
@@ -457,38 +479,37 @@ function renderCal() {
 
   // buttons
   var noPoint = learning || confirming || sweeping;
-  $('calActive').classList.toggle('nopoint', noPoint);
+  $('calActive').classList.toggle('nopoint', noPoint && !sweeping);   // (the sweep has no buttons under the circle: the circle's full size)
   $('calActive').classList.toggle('redoing', redoing);
   setHidden('calCount', noPoint);
   var gst = gStage ? gearStages(pGear) : null;
+  var n24 = Math.min(TOTAL_POINTS - 1, step + 1);
   $('calCount').textContent = gStage ? 'Redo gear ' + pGear + ' · step ' + (gst.indexOf(gStage) + 1) + ' of ' + gst.length
     : redoing ? 'Redo gear ' + pGear + (pass === 'rd' ? ' coming down' : '') + ' · step ' + (mustPass ? 1 : 2) + ' of 2'
-    : down ? 'Down pass: ' + Math.max(0, Math.min(DOWN_POINTS, DOWN_FIRST_STEP - step)) + ' of ' + DOWN_POINTS
+    : down ? pGear + (pGear === 1 ? ' gear' : ' gears') + ' to go'
     // (the hold-still method after the crank wasn't found: why, where 0 of 25 would be)
     : state.learnFailed && v3 && step === 0 && state.learnWhy ? 'Crank not found: ' + learnWhyText()
-    : step + ' of ' + TOTAL_POINTS + ' positions saved';   // #33 (25 positions: the bottom, 23 gear changes, the top)
+    : flash ? Math.min(state.capturedPoint, TOTAL_POINTS - 1) + ' of ' + (TOTAL_POINTS - 1) + ' saved'
+    : v32 ? (topStep ? 'All ' + (TOTAL_POINTS - 1) + ' gears saved' : 'Gear ' + n24 + ' of ' + (TOTAL_POINTS - 1))   // #33 (the 25th point, the top, is worked out by itself)
+    : step + ' of ' + TOTAL_POINTS + ' positions saved';
   // [v3.3] on the gear steps: stopping is fine
   var holdMethod = state.learnFailed && v3 && !redoing;
-  setHidden('stopNote', !((v33 && (flow === 4 || flow === 5) && !redoing && !paused && !checking && (down || step < 3)) || holdMethod));   // (said at the first gears, then out of the way)
+  var note = holdMethod ? 'hold' : checking || paused || pressing || flash || look === 'green' || holdNote || mustPass || noPoint ? '' : lagNote(pass, pGear, gStage, step, crankMode);
+  setHidden('stopNote', !note);
   var whyShown = step === 0 && !!state.learnWhy;   // (calCount says it there)
   var sn = holdMethod ? (whyShown ? 'So ' : 'Crank not found' + (state.learnWhy ? ' (' + learnWhyText() + ')' : '') + ': ') +
       (v33 ? 'the sweep is skipped, and ' : '') + 'you stop pedalling at each gear.'
-    : 'Stop pedalling to shift any time you like.';
+    : note;
   if ($('stopNote').textContent !== sn) $('stopNote').textContent = sn;
   var relearnHere = state.learnFailed && v3 && s.cal === 1 && step === 0 && !down && !redoing && !sweeping;
-  setHidden('confirmBtns', !(confirming || relearnHere || sweeping));
-  setHidden('btnConfirm', !(confirming || sweeping));
-  setHidden('btnRelearn', sweeping);
-  $('btnConfirm').textContent = sweeping ? 'Next' : 'Yes, it matches';
+  setHidden('confirmBtns', !(confirming || relearnHere));   // (the sweep: the circle)
+  setHidden('btnConfirm', !confirming);
   $('btnRelearn').textContent = confirming ? 'Learn again' : 'Try learning the crank again';
   $('btnConfirm').disabled = !connected;
   $('btnRelearn').disabled = !connected;
   $('calActive').classList.toggle('checking', checking);
   setHidden('btnCapture', noPoint || checking || pressOn);   // [v3.4] the circle is the button
-  setHidden('btnUndo', noPoint || checking || redoing);
-  // [v3.2] down pass: save what's measured and skip the rest (s), with a second-tap confirm
-  setHidden('btnSkipDown', !(down && !checking && (s.cal === 1 || s.cal === 2)));
-  $('btnSkipDown').disabled = !connected;
+  setHidden('btnUndo', noPoint || checking || (redoing && !gStage));   // ([v3.5] a gear redo goes back one stage)
   // Auto-capture on: a small secondary "Capture now", usable once 2 of 3 turns agree
   // (or the hold timer is two-thirds done). Off: the big CAPTURE button.
   var cap = $('btnCapture');
@@ -498,7 +519,8 @@ function renderCal() {
   cap.disabled = !connected || s.cal !== 1 || (auto && stab < 67) || stopped || mustPass;
   // Undo: at the first down point it goes back to up point 24 (the board allows it).
   // Not at the first point of a down pass resumed with #D (the board doesn't go back into the up pass there).
-  $('btnUndo').disabled = !connected || s.cal !== 1 || (!s.flags.I && ((!down && step === 0) || (down && step === state.downResumeStep)));
+  $('btnUndo').disabled = !connected || s.cal !== 1 || (gStage > 0 && !s.flags.I && gStage === gearStages(pGear)[0]) ||
+    (!gStage && (!s.flags.I && ((!down && step === 0) || (down && step === state.downResumeStep))));
   var undoText = pressOn && s.flags.I ? 'UNDO TAP' : 'UNDO';   // [v3.4] u while measuring: the tap is cancelled, the point stays
   if ($('btnUndo').textContent !== undoText) $('btnUndo').textContent = undoText;
   var topUndoText = pressOn && s.flags.I ? 'Undo tap' : 'Undo';
@@ -506,6 +528,22 @@ function renderCal() {
   $('btnCancel').disabled = !connected;
   setHidden('topUndo', $('btnUndo').hidden);
   $('topUndo').disabled = $('btnUndo').disabled;
+}
+
+// The Keiser console changes gear later than the lever does, and at different spots going up and coming
+// down (about 1.6 gears apart in gears 8-17). So after a change of direction the number lags, then the next
+// ones come close together, and easing back a little doesn't undo a gear gone past. One line, when it matters.
+var LAG_FROM = 8, LAG_TO = 17;
+function lagNote(pass, g, gStage, step, crankMode) {
+  if (!crankMode || !state.v33) return '';
+  var mid = g >= LAG_FROM && g <= LAG_TO;
+  if (gStage) return gStage === 4 ? 'It changes later on the way back. Go slowly.'
+    : gStage === 2 && mid ? 'Went past ' + g + '? Back down to ' + (g - 1) + ', then slowly up.' : '';
+  if (pass === 'd') return step >= DOWN_FIRST_STEP - 1 ? 'Coming down it changes later. Go slowly.'
+    : mid ? 'Went past ' + g + '? Back up to ' + (g + 1) + ', then slowly down.' : '';
+  if (pass === 'ru' || pass === 'rd') return '';
+  return mid ? 'Went past ' + g + '? Back down to ' + (g - 1) + ', then slowly up.'
+    : step < 3 ? 'Stop pedalling to shift any time you like.' : '';
 }
 
 function applyCalFocus() {
@@ -556,6 +594,9 @@ function renderPointCheck(checking, s) {
   setHidden('redoBanner', true);   // #88: the circle and the lines under it take the rider through a redo step by step
 }
 
+// [v3.2] the down pass can be ended at any gear (s): what is measured is kept
+function canFinishDown(s) { return !!s && calRunning(s) && state.v32 && s.pass === 'd' && s.cal !== 7; }
+
 // #77: the link is down, or back but its first status line hasn't come yet
 function linkBack() { return state.conn !== 'connected' || !state.s; }
 
@@ -564,7 +605,7 @@ function gearStageWords(k, g) {
   return k === 1 ? { head: 'Down into gear ' + (g - 1), sub: 'Then tap the circle', lbl: 'DOWN TO', num: g - 1, tap: 'Tap when there' }
     : k === 2 ? { head: 'Up to gear ' + g, sub: 'Tap where the console first shows ' + g, lbl: 'UP TO', num: g, tap: 'Tap to save' }
     : k === 3 ? { head: 'Up into gear ' + (g + 1), sub: 'Then tap the circle', lbl: 'UP TO', num: g + 1, tap: 'Tap when there' }
-    : { head: 'Back down to gear ' + g, sub: 'Tap where the console first shows ' + g + ' again', lbl: 'BACK TO', num: g, tap: 'Tap to save' };
+    : { head: 'Slowly back to gear ' + g, sub: 'Tap where the console first shows ' + g + ' again', lbl: 'BACK TO', num: g, tap: 'Tap to save' };
 }
 // the stages a gear redo has: gear 1 only 3-4, gears 23 and 24 only 1-2
 function gearStages(g) { return g <= 1 ? [3, 4] : g >= TOTAL_POINTS - 2 ? [1, 2] : [1, 2, 3, 4]; }

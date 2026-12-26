@@ -34,9 +34,9 @@ const tail = (a) => a.commands().map((c) => c.cmd).filter((c) => c === '#M' || c
 
   a = await hub('moved'); a.$('suStart').click(); await a.advance(0.3); check('moved: nothing sent before Next', tail(a) === '', tail(a));
   a.$('placeNext').click(); await a.advance(0.3); check('moved: #M then c', tail(a) === '#M c', tail(a));
-  a = await hub('again'); a.$('suStart').click(); await a.advance(0.3); a.$('placeNext').click(); await a.advance(0.3);
-  check('same spot: c only', tail(a) === 'c', tail(a));
-  a = await hub('moved'); a.$('suBackHome').click(); a.win.setupHubAct('again'); a.$('suStart').click(); await a.advance(0.3); a.$('placeNext').click(); await a.advance(0.3);
+  a = await hub('again'); a.$('suStart').click(); await a.advance(0.3);   // (the same spot: no spot check, straight to the pedalling)
+  check('same spot: c only, without the spot check', tail(a) === 'c' && !a.M3.state.place && a.$('calPlace').hidden, tail(a));
+  a = await hub('moved'); a.$('suBackHome').click(); a.win.setupHubAct('again'); a.$('suStart').click(); await a.advance(0.3);
   check('moved, backed out, then same spot: c only', tail(a) === 'c', tail(a));
 
   for (const ms of [30, 180, 400]) {   // time per 20-byte piece; 180 was measured from the Windows PC

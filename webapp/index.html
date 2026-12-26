@@ -89,7 +89,7 @@
     <div class="place" id="calPlace" hidden>
       <div>
         <h2>Find a good spot</h2>
-        <p class="lead">Pedal, and sweep the gear lever all the way up and back down. The meters show how well the bridge sees the magnets.</p>
+        <p class="lead">Pedal, and move the gear lever all the way up, then all the way back down.</p>
       </div>
       <div class="gauge" role="img" id="gaugeSwing" aria-label="Lever swing">
         <svg viewBox="0 0 240 170" aria-hidden="true">
@@ -132,11 +132,11 @@
         <path d="M62 86 L78 102 L110 68" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
       <h2>Ready to ride</h2>
-      <p class="su-p">All the gears going up are saved. Zwift now sees the gear your console shows.</p>
+      <p class="su-p">Gears 1 to 24 are saved going up.</p>
       <div class="su-better">
         <div class="su-kick">Make it better <span>5 min</span></div>
         <div class="t">Back down through the gears</div>
-        <div class="s">Makes shifting down just as accurate. Stop whenever you like; it keeps what’s done.</div>
+        <div class="s">The numbers change later coming down, then close together. Go slowly. Stop any time; what’s done is kept.</div>
       </div>
       <div class="btn-stack">
         <button class="btn primary big" id="upContinue" type="button">Continue down</button>
@@ -226,51 +226,21 @@
         <h2 style="margin:0">Your calibration</h2>
         <p class="small muted" style="margin:6px 0 0">Reading it from the bridge…</p>
       </div>
-      <!-- [v3.3] pick up where the last calibration stopped (first, above the walkthrough) -->
-      <div class="card resume" id="calResume" hidden>
-        <h2 style="margin:0">Pick up where you stopped</h2>
-        <p class="small muted" style="margin:0" id="resumeText"></p>
-        <button class="btn primary wide" id="resumeDown" type="button">Continue down through the gears</button>
-        <button class="btn text" id="resumeCheck" type="button">Check a few gears</button>
-        <button class="linkbtn" id="resumeNew" type="button">Start a new calibration</button>
-      </div>
       <!-- One step at a time, Apple-style: a picture, a title, one sentence. Steps come from
            CAL_INTRO (crank mode on v3 firmware, hold-still on v2); the last page starts. -->
       <!-- Setup, first run: a welcome, then the plan (the old walkthrough below stays hidden) -->
       <div class="su" id="setupIntro" hidden>
-        <div class="su-page" id="suWelcome">
-          <div class="su-top"><span class="su-conn" id="suConn">Bridge connected</span></div>
-          <div class="su-art">
-            <svg width="240" height="200" viewBox="0 0 240 210" aria-hidden="true">
-              <circle cx="110" cy="122" r="72" fill="none" stroke="var(--line)" stroke-width="2"></circle>
-              <circle cx="110" cy="122" r="58" fill="none" stroke="var(--surface2)" stroke-width="10"></circle>
-              <circle cx="110" cy="122" r="9" fill="none" stroke="var(--line)" stroke-width="2"></circle>
-              <path d="M 150 62 A 72 72 0 0 1 178 98" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"></path>
-              <path class="su-w1" d="M 186 74 A 16 16 0 0 1 192 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <path class="su-w2" d="M 192 66 A 28 28 0 0 1 202 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <path class="su-w3" d="M 198 58 A 40 40 0 0 1 212 86" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"></path>
-              <rect x="196" y="22" width="38" height="30" rx="6" fill="var(--surface)" stroke="var(--text)" stroke-width="2"></rect>
-              <rect x="203" y="29" width="24" height="16" rx="2" fill="var(--accent)" opacity="0.35"></rect>
-              <line x1="110" y1="122" x2="80" y2="176" stroke="var(--line)" stroke-width="6" stroke-linecap="round"></line>
-              <circle cx="80" cy="178" r="7" fill="var(--line)"></circle>
-            </svg>
-          </div>
-          <h2 class="su-h1" id="suWelcomeT" tabindex="-1">Let’s teach the bridge your bike</h2>
-          <p class="su-p">About 15 minutes on the bike, once. Then Zwift sees the same gear as your console.</p>
-          <button class="btn primary big" id="suGo" type="button">Get started</button>
-          <button class="linkbtn su-not" id="suNotNow" type="button">Not now</button>
-        </div>
-        <div class="su-page" id="suPlan" hidden>
-          <button class="linkbtn su-back" id="suBack" type="button" aria-label="Back"><svg width="12" height="20" viewBox="0 0 12 20" aria-hidden="true"><path d="M10 2 L2 10 L10 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
-          <h2 class="su-h1" id="suPlanT" tabindex="-1">Here’s the plan</h2>
-          <p class="su-p">Stay on the bike throughout. After part 2 you can stop and ride.</p>
+        <div class="su-page" id="suPlan">
+          <h2 class="su-h1" id="suPlanT" tabindex="-1">Let’s teach the bridge your bike</h2>
+          <p class="su-p" id="suPlanP">About 15 minutes on the bike. After part 2 you can stop and ride.</p>
           <ol class="su-steps" role="list">
-            <li><span class="su-n">1</span><div><div class="su-st"><b>Get ready</b><span>2 min</span></div><div class="su-sd">Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.</div></div></li>
+            <li><span class="su-n">1</span><div><div class="su-st"><b>Get ready</b><span id="suReadyMin">2 min</span></div><div class="su-sd" id="suReadyText">Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.</div></div></li>
             <li><span class="su-n">2</span><div><div class="su-st"><b>Up through the gears</b><span>6–8 min</span></div><div class="su-sd" id="suUpText">Gear 1 to 24. One tap at each.</div><div class="su-ready"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7.5 L5.5 11 L12 3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Then you’re ready to ride</div></div></li>
-            <li id="suPart3"><span class="su-n opt">3</span><div><div class="su-st"><b>Back down <span class="su-tag">Recommended</span></b><span>5 min</span></div><div class="su-sd">The console changes at slightly different spots coming down. Stop any time and finish another day.</div></div></li>
+            <li id="suPart3"><span class="su-n opt">3</span><div><div class="su-st"><b>Back down <span class="su-tag">Recommended</span></b><span>5 min</span></div><div class="su-sd">The console changes later coming down, so it is measured too. Stop any time.</div></div></li>
           </ol>
-          <p class="su-later">Later, fine-tune any gear from Setup.</p>
           <button class="btn primary big" id="suStart" type="button">Start part 1</button>
+          <button class="linkbtn su-not" id="suNotNow" type="button">Not now</button>
+          <button class="linkbtn su-not" id="suCarryOn" type="button" hidden>Carry on coming down from last time</button>
           <button class="linkbtn su-not" id="suBackHome" type="button" hidden>Back to Setup</button>
         </div>
       </div>
@@ -328,7 +298,7 @@
           <div><div class="vt" id="sweepWarnT"></div><div class="vs" id="sweepWarnS"></div></div>
         </div>
         <div class="su-ch-rows">
-          <div class="su-ch"><span class="su-chi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 23 V6 M8 11 L14 5 L20 11" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Lever all the way down to start. Then shift up until the console <b>first</b> shows the next gear.</span></div>
+          <div class="su-ch"><span class="su-chi"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 23 V6 M8 11 L14 5 L20 11" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Start with the lever all the way down. Shift up slowly, until the console <b>first</b> shows the next gear.</span></div>
           <div class="su-ch"><span class="su-chi"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="12" fill="none" stroke="var(--accent)" stroke-width="2.4"></circle><circle cx="15" cy="15" r="5" fill="var(--accent)"></circle></svg></span><span>Tap the big circle.</span></div>
           <div class="su-ch"><span class="su-chi"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 4 A 11 11 0 1 1 5 20" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round"></path><path d="M5 13 V20 H12" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg></span><span>Keep pedalling for 3 turns while it measures. Then the next gear.</span></div>
         </div>
@@ -389,8 +359,6 @@
         <div class="behind-hint" id="behindHint" role="status" hidden></div>
         <div id="calCount">0 of 25</div>
         <div class="stop-note" id="stopNote" hidden>Stop pedalling to shift any time you like.</div>
-        <!-- the down pass: in the line under the circle, so the circle is the same size on both passes -->
-        <button class="btn skipdown" id="btnSkipDown" type="button" hidden aria-label="Finish without the down pass: save the gears measured so far">Finish without the down pass</button>
       </div>
       <div class="rv-btns" id="fixLinks" hidden>
         <button class="btn secondary" id="fixGuess" type="button">Use best guess</button>
@@ -517,12 +485,13 @@
     <div class="gs-viz" id="rulerViz" aria-hidden="true"></div>
     <div class="gs-axis" aria-hidden="true"><span>‹ lower gears</span><span>higher gears ›</span></div>
     <p class="gs-note" id="gsNote" hidden>Reconnect the bridge to redo or check this gear.</p>
+    <button class="btn primary wide" id="gsKeep" type="button" hidden>Keep it as it is</button>
     <button class="btn primary wide" id="gsRedo" type="button">Redo</button>
     <div class="gs-btns">
       <button class="btn secondary" id="gsGuess" type="button">Use best guess</button>
       <button class="btn secondary" id="gsCheck" type="button">Check on a ride</button>
     </div>
-    <p class="gs-hint">Check on a ride: pedal in this gear and say what the console shows.</p>
+    <p class="gs-hint" id="gsHint">Check on a ride: pedal in this gear and say what the console shows.</p>
   </div>
 </div>
 

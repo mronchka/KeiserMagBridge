@@ -20,13 +20,9 @@ function check(name, ok, detail) {
     M3.demoConnect();
     await until(() => st.captureMode === 'press', 6);
     app.win.showView('cal'); M3.render();
-    check('Setup, first run: the welcome', !$('setupIntro').hidden && !$('suWelcome').hidden && $('suPlan').hidden && $('onb').hidden);
-    $('suGo').click();
-    check('Get started: the plan, three parts, part 3 recommended', !$('suPlan').hidden && $('suWelcome').hidden && !$('suPart3').hidden &&
-      /One tap at each/.test($('suUpText').textContent), $('suUpText').textContent);
-    $('suBack').click();
-    check('...Back: the welcome again', !$('suWelcome').hidden);
-    $('suGo').click();
+    check('Setup, first run: one start page with the three parts, part 3 recommended', !$('setupIntro').hidden && !$('suPart3').hidden && $('onb').hidden &&
+      /teach the bridge/.test($('suPlanT').textContent) && /One tap at each/.test($('suUpText').textContent) && !$('suNotNow').hidden && $('suBackHome').hidden,
+      $('suPlanT').textContent + ' / ' + $('suUpText').textContent);
     $('suStart').click();
     await app.advance(1);
     check('Start part 1: the bridge\'s spot (part 1 of 3)', !!st.place && /PART 1 OF 3/.test($('crumbT').textContent), $('crumbT').textContent);
@@ -55,7 +51,7 @@ function check(name, ok, detail) {
     app.win.showView('cal'); M3.render();
     await until(() => !$('gearList').hidden && st.homeRead, 15);
     check('returning: Setup\'s hub with a status, the gears and "Make it better"', $('glTitle').textContent === 'Setup' && !$('glStatus').hidden &&
-      /Tuned|Ready to ride|Dialled in/.test($('glStatus').textContent) && /Redo gears? 20/.test($('glMore').textContent) && /Start over/.test($('glMore').textContent),
+      /Tuned|Ready to ride|Dialled in/.test($('glStatus').textContent) && /Improve gears? 20/.test($('glMore').textContent) && /Start over/.test($('glMore').textContent),
       $('glStatus').textContent + ' / ' + $('glMore').textContent);
     // tap gear 20 (flagged by the simulated check, with a best guess)
     app.win.openGearSheet(20);

@@ -34,7 +34,7 @@ Web Bluetooth only works on secure pages: `https://`, or `http://localhost` on a
 
    With **Auto-capture** on, each point is taken once the ring fills (about 2 seconds held steady). Turn it off (on the Calibrate tab, before you start) to use **CAPTURE** yourself.
 
-   While a calibration step is on, the screen is focused: the tab bar and the connection controls step aside and the top bar reads **✕ Calibrate Undo**. **Undo** goes back one point. **✕** cancels (a second tap confirms); on step 1, the Saved checkpoint and the gear check it goes back, does "Later" or skips the rest. Everything for the current step fits on an iPhone 16 screen without scrolling: the circle gives up room when a notice, the hold-still banner or "Finish without the down pass" is showing.
+   While a calibration step is on, the screen is focused: the tab bar and the connection controls step aside and the top bar reads **✕ Calibrate Undo**. **Undo** goes back one point. **✕** cancels (a second tap confirms); on step 1, the Saved checkpoint and the gear check it goes back, does "Later" or skips the rest. Everything for the current step fits on an iPhone 16 screen without scrolling: the circle gives up room when a notice, the hold-still banner is showing.
    At the end you get a result card with the path span and the smallest step between gears. A smallest step under 1.5 µT is flagged as marginal.
    **Firmware v3: calibrate while pedalling.** v3 works out the gear from each full pedal turn (it sees the crank magnet), so calibration is done while you pedal and the Calibrate tab changes to match (the page detects v3 by itself):
    - The screen shows one big circle for the current position, with the 25 positions as dots around it. Grey means move the lever; blue means hold it there (the three segments around the circle fill one per matching pedal turn); green with a tick means saved. A dot at the top shows your cadence. Any steady pace works; it turns red only below 30 rpm or above 120 rpm, where pedal turns can be missed or counted twice. (With v3.3 a green window also shows the comfortable pace for the gear you're in; outside it the dot goes grey and says "Comfortable here: …". It is a suggestion, not a requirement: see **Cadence guide** below.)
@@ -45,7 +45,7 @@ Web Bluetooth only works on secure pages: `https://`, or `http://localhost` on a
    - **[v3.2] Firmware v3.2** (the page detects it by itself from the 14th status field):
      - **Faster capture:** 2 matching pedal turns, then one check turn. The circle says "Turn 1 of 3", then "Turn 3 of 3 · checking the lever has stopped…". Prompts never require a particular rpm (v3.3's cadence guide only suggests a comfortable window).
      - **No top point to pedal:** after gear 24 the bridge works out the top point from gears 23 and 24 by itself, a little beyond gear 24 ("Top worked out from gears 23 and 24").
-     - **Down pass:** straight after the top, come back down: "Shift down to 22 … where the Keiser console FIRST shows 22, then hold it there", down to gear 1. There are 22 down points (gear 24 has none: you start right on it). All dots are green from the way up; each gear saved on the way down turns blue, and the one being measured has a ring. The count reads "Down pass: N of 22". **UNDO** works on the way down too. **Finish without the down pass** (tap twice) saves what has been measured so far.
+     - **Down pass:** straight after the top, come back down: "Shift down to 22 … where the Keiser console FIRST shows 22, then hold it there", down to gear 1. There are 22 down points (gear 24 has none: you start right on it). All dots are green from the way up; each gear saved on the way down turns blue, and the one being measured has a ring. The count reads "Down pass: N of 22". **UNDO** works on the way down too. **Finish** in the top bar (tap twice) saves what has been measured so far.
      - **Went too far:** if the last gear was saved a little past its edge, the bridge goes back to it by itself; nothing to tap. An amber note by the circle says e.g. "Gear 22 was saved a little too far up. Shift DOWN into gear 21, then back up to where the console first shows gear 22" (coming down: "…too far down. Shift UP into gear N+1…"). While the bridge waits for the lever to go back, the prompt says "Keep going: down into gear 21", then "Now up to where gear 22 first shows". At gear 2 and the first gear coming down there is nothing to go back to, so the note just says to keep moving the lever until the console first shows the gear.
      - **Still on the same gear?** If you're pedalling but no turn has counted at a gear for over 10 s, the note says "Still on gear 10? Move up until the console first shows gear 11. If it already shows 11, ease back down into gear 10." (mirrored coming down). Easing back lets the bridge redo it as above.
      - **Gears that need another look:** after saving, the bridge checks the calibration. If it flags a gear, the page starts a redo of it straight away ("Gear 20 needs another look: lever DOWN below gear 20 first, then up to where the console FIRST shows gear 20, then hold"), then the next one. Under the circle, small links offer **Use best guess instead** (the bridge's estimate) and **Skip this gear**. If a gear is still flagged after 2 redos, a card offers **Use best guess** or **Keep it as it is** instead of a third. If you cancel a redo, or the bridge refuses, the same card waits for you, with the reason. **Save stored calibration** shows flagged gears on the card but doesn't start a redo by itself.
@@ -57,14 +57,14 @@ Web Bluetooth only works on secure pages: `https://`, or `http://localhost` on a
      2. **Learn your pedalling.** As before: pedal steadily, then check the rpm against the console, then a few more turns with the lever still.
      3. **Sweep the lever.** Pedal and slowly push the lever up as far as you can still pedal, tap **Next**, then slowly back down to the bottom and tap **Next**. No stops at each gear. (The board says which half it is in, `su` / `sd`; the page also counts its Next taps as a fallback.)
      4. **Up through the gears.** As before. When the gears going up are done they are **saved and ready to ride**, and a **Saved** card offers **Continue down** (`n`; the board waits at this checkpoint) or **Later** (`x`, which keeps everything saved).
-     5. **Back down through the gears.** As before. Gears saved coming down turn blue; each is saved as soon as it is measured, so stopping (`x` or **Finish without the down pass**) keeps them.
+     5. **Back down through the gears.** As before. Gears saved coming down turn blue; each is saved as soon as it is measured, so stopping (**Finish** in the top bar) keeps them.
      6. **Your gears, then Check a few gears.** When the down pass is saved, a **Calibration done** card shows all 24 gears as chips, each coloured by how well its edges were captured (its bottom edge is where the console first shows it going up, its top edge where it first shows it coming down): **green** good; **yellow** unsure (a gear much narrower than most, an edge whose up and down readings are far apart, or a point that needed two or more hold-still tries or was gone back to); **red** needs another look (flagged by the bridge's check after saving). Tap a gear to see why. **Improve N gears** redoes the red ones, then the yellow ones, by pedalling (the same guided redo as before, with **Use best guess instead** and **Skip**); then the list comes back with how many improved. **Check a few gears** and **Finish and ride** (to the Ride tab) are always there.
      - **The Calibrate tab opens on your calibration (#12).** With a calibrated v3.3 bridge, the Calibrate tab shows **Your calibration**: the same gear list for the calibration stored on the bridge, with **Improve calibration**, **Check a few gears** and **Calibrate again** (which shows the walkthrough to start a new one). After a reload the page reads the calibration back quietly (`k`, nothing saved) for it. Each saved calibration file has a `# point_stats:` line (hold-still tries `w=` and go-backs `back=` per point, e.g. `u5 w=3; d12 back=1`); when the readback matches a saved file on this phone, those yellow reasons come back too. On another phone, only the bridge's flags and what the points themselves show (very narrow gears, up/down gaps) can be rebuilt. The check asks about three gears, the middle one twice (easy, then faster), starting with the ones this calibration is least sure of: gears the bridge's check flagged, gears just redone, and gears with a step clearly smaller than most; the rest come from about 5, 12 and 19. Each answer is also sent to the bridge (`#J,check,<bridge gear>,<console gear>,<rpm>`) so it lands in the USB log. **Skip this step** is always there. The summary marks a gear **Redone ✓** after its Redo, and offers **Check a few more gears** (gears that matched aren't asked again; all the answers go into the saved file).
      - **The bottom** (point 1) is usually taken moments after the sweep, with the lever already down: the circle shows **Got it · Bottom saved** for about 2.5 s so it isn't missed.
      - **Saving.** Right after a capture or a save the bridge writes its flash (2–5 s) and sends nothing; the page waits 6 s then, instead of 2.5 s, before saying **Waiting for the bridge…**.
      - If the crank wasn't found, the line under the circle says why (e.g. "Crank not found: dip too shallow") while the hold-still method runs.
      - **Stop any time.** On the gear steps the page says so: stop pedalling, shift, then pedal again. When the bridge pauses (no pedal turn for a few seconds, flag `O`) the circle goes quiet and says "Paused — pedal to continue". Nothing is lost.
-     - **Pick up later.** If you chose **Later**, or stopped the down pass, the Calibrate start screen offers **Continue down through the gears** (`#D`) and **Check a few gears** until they are done (remembered on this phone).
+     - **Pick up later.** If you chose **Ride now, finish later**, or finished coming down early, Setup's hub offers the rest as its first row (`#D`).
      - **The circle shows the gear to be in now.** When the bridge goes back to a gear (a redo, or a gear saved too far), the circle first shows the gear to go back into ("GO TO 16", "Shift down into gear 16"), turns green when you're there, then shows the gear to aim for ("Now up to gear 17").
      - **Cadence guide.** Under the rpm dot a small bar shows a green window for the gear you're in: 60–90 rpm for gears 1–10, sliding to 30–55 rpm at gear 24 (the same for every rider). Outside the window the dot goes grey with "Comfortable here: …"; it turns red only below 30 or above 120 rpm.
      - **Gears that need another look** wait until the down pass is done (or you tap **Later**), then the guided redos run as with v3.2. If the end of the check list (`F,end`) never arrives, the page uses the flags it received after 3 s.
@@ -103,17 +103,21 @@ In press mode (flag `T`), the circle is the button on the up pass, the down pass
 
 The Calibrate tab is now **Setup** (the tab bar has icons).
 
-- **First run:** a welcome ("Let’s teach the bridge your bike", Get started / Not now), then the plan in three parts:
+- **First run:** one start page ("Let’s teach the bridge your bike", Start part 1 / Not now) with the three parts:
   1. Get ready, 2 min: the spot, your pedalling, the sweep.
-  2. Up through the gears, 5–8 min. Then you're ready to ride.
+  2. Up through the gears, 6–8 min. Then you're ready to ride.
   3. Back down, 5 min, recommended: stop any time.
-- **During the run:** "PART n OF 3" with three bars across the top. In press mode a card ("Part 2 · about 6 min") explains the taps before gear 1; the board waits for the first tap anyway.
-- **The checkpoint** is "Ready to ride", with "Make it better: Back down through the gears" and Continue down / Ride now, finish later.
+- **Calibrate again** (the bridge is where it was) uses the same page and skips the spot check; the sweep still warns about a weak signal. **Moved the bridge? Start over** checks the spot first.
+- **The sweep:** the rider leaves the lever at the bottom while the bridge learns the pedalling. Then the circle is the button: up, tap at the top; back down, tap at the bottom. A second tap is ignored until the bridge changes direction.
+- **During the run:** "PART n OF 3" with three bars across the top. In press mode a card explains the taps before gear 1, until this phone has done a whole up pass (`m3bridge.taps`), or when the sweep went badly (it carries the warning). The line under the circle counts "Gear 7 of 24", then "13 gears to go". Taps while the bridge measures are ignored; **Undo tap** cancels.
+- **The console's lag:** the Keiser console changes gear at different lever positions going up and coming down. One small line says so when it matters: at the first gears coming down and on the way back in a redo ("It changes later"), and at gears 8–17 how to undo going past one ("Went past 12? Back down to 11, then slowly up.").
+- **Finish:** coming down, the top bar says Finish in place of the x (two taps). It sends `s`, and what is measured is kept.
+- **The checkpoint** is "Ready to ride", with "Make it better: Back down through the gears" and Continue down / Ride now, finish later (which goes to the Ride tab).
 - **A returning rider's hub** ("Setup"):
   - a status: Ready to ride (going up only), Tuned (up and down), or Dialled in (no gear flagged and a gear check done);
   - "Set up <date> on this phone";
   - the 24 gears as full-size buttons;
-  - "Make it better": Redo gears N and M / Back down through the gears / Check a few gears as you ride / Calibrate again (same spot) / Moved the bridge? Start over (also tells the bridge, `#M`).
+  - "Make it better": Back down through the gears, or Carry on down from gear N, when that is left (there is no separate "Pick up where you stopped" card any more) / Improve gears N and M / Check a few gears as you ride / Calibrate again / Moved the bridge? Start over.
 - **Tapping any gear** opens its sheet:
   - a one-line verdict;
   - the ruler: the gear along the lever among its neighbours (positions are distances along the path through the up points), its coming-down copy dashed underneath, a "usual size" bracket when it's narrow, "off the line", the bridge's best guess, and "starts in here" when its start didn't reach the phone;
@@ -132,11 +136,25 @@ With a v3.5 bridge (`E,ok,v3.5`), every redo is a whole gear (`#R,g,<gear>`), do
 
 The line under the circle says "Redo gear 10 · step k of 4". Gear 1 has only the last two stages, and gears 23 and 24 only the first two.
 
+- **Improve** redoes the flagged gears once each, from the lowest up. Between gears the circle stays ("Gear 10 saved, Next: gear 11"). A gear that looks good by the time its turn comes is left out, and a neighbour the check flags on the way is not added; the hub shows it at the end.
+- **The gear above the last one:** the lever is already in its first spot, so the page sends that tap itself. If the bridge refuses it, the circle asks as usual.
+- **Undo** goes back one step. **x** (twice) leaves the whole pass; what was saved stays. **Skip this gear** shows only when more gears follow.
+- **Still flagged after two redos:** the gear's sheet puts Use best guess, or Keep it as it is, first.
 - **Tap in the wrong gear:** the bridge answers `N,notmoved` and the note says "Not in gear 9 yet", and the rider taps again once there.
 - **Saving:** the measured points (`C,10`, `C,down,11`) go into the phone's copy only when the bridge saves (`E,ok,saved`). A cancel (`x`) leaves both as they were.
 - **`u`:** goes back one stage (`U` lines here are a stage, not an undo of points).
 
 With v3.5 the page also turns the bridge's human-readable text off (`#H,0`), except while the Console tab is open (`#H,1`). The simulator is a v3.5 bridge by default (`&v34=1` for v3.4, `&v33=1` for v3.3).
+
+### With firmware v3.6
+
+A v3.6 bridge (`E,ok,v3.6`) merges the two passes and averages repeated readings. With it the page:
+
+- colours gears from the `F` list alone once there is a down pass (5 points or more). Its raw points can look very narrow or out of order while it is happy with them. Lost lines, a best guess in use and a gear check that differed still show;
+- reads the calibration back (`k`) after the down pass, and after "Ride now, finish later", because the stored points are averages and not the `C` lines. The saved file has the points read back;
+- offers **Refine the middle gears** when nothing is flagged: one more reading of four gears from 8 to 17, those read least often first. It sends the same `#R,g` redos.
+
+`&v36=1` tries the page's side of this in the simulator; it does not simulate the merging itself.
 
 ## Saved runs and export
 
@@ -185,12 +203,13 @@ The simulator also answers the stored-calibration request and runs diagnostic re
 
 Extra options, added after `?demo=1`:
 
-- v3.3 is the default (`&v3=1` still works): the six-step flow (placement `X` stream on `v`, the sweep and its `Z` result, steps in the status line, the Saved checkpoint, `#D`, `#J` echoes, pause with flag `O`) on top of everything v3.2 does. `&v32=1` simulates v3.2 instead (cadence from the crank magnet, short pedalling stops, turn-based crank learning and the cadence check, calibration while pedalling with 2 turns plus a check turn, the automatic top point, the down pass with **Finish without the down pass** and undo, the check after saving, `#R` redo and `#G` best guess, the Turns stream, and crank data and down points in the stored calibration).
+- v3.3 is the default (`&v3=1` still works): the six-step flow (placement `X` stream on `v`, the sweep and its `Z` result, steps in the status line, the Saved checkpoint, `#D`, `#J` echoes, pause with flag `O`) on top of everything v3.2 does. `&v32=1` simulates v3.2 instead (cadence from the crank magnet, short pedalling stops, turn-based crank learning and the cadence check, calibration while pedalling with 2 turns plus a check turn, the automatic top point, the down pass with **Finish** and undo, the check after saving, `#R` redo and `#G` best guess, the Turns stream, and crank data and down points in the stored calibration).
 - `&v2=1`: the old v2 simulator (its calibration ends with span 146.0 µT, smallest step 3.8 µT at gear 6).
 - `&nstuck=1` (v3.3): an `N,stuck` at point 5, to see its hint.
 - `&rest=1` (v3.3): short pedalling breaks while calibrating, to see "Paused — pedal to continue".
 - `&v31=1`: simulate firmware v3.1 instead (3 turns, top point pedalled, no down pass, no `pass` field).
 - `&review=1` (v3.2): after saving, the check flags gear 20 going up (`behind`) and gear 22 coming down (`updown`, if it was measured), to see the guided redos, **Use best guess instead** and **Skip**. A redo shows the "go past it first" line for a few seconds. Also flags them on **Save stored calibration**.
+- `&flags=u9,u10,d14`: the check flags these points until they are redone (`u9` = where gear 9 starts going up, `d14` = where gear 13 starts coming down).
 - `&stubborn=1` (with `&review=1`): gear 20 stays flagged after every redo, to see the card that appears after 2 tries.
 - `&behind=1` (v3.2): point 7 was saved too far up. At point 8 the simulator sends `N,behind`, goes back to point 7 (`U,6`) and holds flag `B` for a few seconds, to see "Gear 7 was saved a little too far up", "Shift down into gear 6" and then "Now up to gear 7".
 - `&cad=NN` (v3.3): the cadence while calibrating, default 72 rpm. Try `&cad=25` or `&cad=130` to see the cadence dot turn red.
@@ -211,4 +230,5 @@ Extra options, added after `?demo=1`:
 - `node bench/tests/app_harness/demo_v33_flow.js`: drives the v3.3 simulator (`&v33=1`) through all six steps and checks the breadcrumb, meters, sweep, pause, checkpoint, dots, guided redo and gear check.
 - `node bench/tests/app_harness/demo_v34_press.js`: a v3.4 bridge in press mode. It checks `#V` / `#A,press`, the tappable circle, Measuring…, a tap too early and the second tap, Undo tap, nothing saving by itself, the switch back to auto, and a v3.3 bridge refusing `#V` quietly.
 - `node bench/tests/app_harness/demo_v35_gear.js`: a v3.5 bridge redoing gear 10 by four taps. It checks the circle at each stage, a tap too early, the points kept until the bridge saves, a stage back, a cancel, gear 1, Improve with `#R,g`, and `#H` following the Console tab.
-- `node bench/tests/app_harness/demo_setup.js`: Setup's welcome, plan and part 2 card with the simulator; the hub's status and rows; a gear's sheet (verdict, ruler, best guess) and its Redo / best guess / check buttons.
+- `node bench/tests/app_harness/demo_journeys.js`: setup and Improve as whole journeys, then `&v36=1`.
+- `node bench/tests/app_harness/demo_setup.js`: Setup's start page and part 2 card with the simulator; the hub's status and rows; a gear's sheet (verdict, ruler, best guess) and its Redo / best guess / check buttons.

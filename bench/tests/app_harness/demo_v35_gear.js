@@ -77,7 +77,7 @@ function check(name, ok, detail) {
   await tapWhenReady();
   await stage('g4');
   await app.advance(1.5);
-  check('stage 4: "Back down to gear 10", BACK TO 10, step 4 of 4', head() === 'Back down to gear 10' && $('discLbl').textContent === 'BACK TO' &&
+  check('stage 4: "Slowly back to gear 10", BACK TO 10, step 4 of 4', head() === 'Slowly back to gear 10' && $('discLbl').textContent === 'BACK TO' &&
     $('calCount').textContent === 'Redo gear 10 · step 4 of 4', head() + ' / ' + $('calCount').textContent);
   const pendU = JSON.stringify(st.gearPending && st.gearPending.u);
   await tapWhenReady();
@@ -104,7 +104,9 @@ function check(name, ok, detail) {
   check('x: cancelled, the stored point unchanged on the phone', JSON.stringify(pt(12)) === up12 && !st.gearPending, JSON.stringify(pt(12)));
 
   // gear 1: only the down edge (stages 3-4)
-  app.win.openGearList(); st.homeSel = 1; app.win.renderGearList();
+  check('...and x leaves the redo altogether: back on the hub, no card in between', !st.improving && !st.review && !$('gearList').hidden && $('reviewCard').hidden &&
+    /Gear 12 left as it was/.test($('glLead').textContent), $('glLead').textContent);
+  st.homeSel = 1; app.win.renderGearList();
   $('glImprove').click();
   await stage('g3');
   check('gear 1: starts at stage 3, "step 1 of 2"', $('calCount').textContent === 'Redo gear 1 · step 1 of 2' && head() === 'Up into gear 2',
@@ -114,7 +116,7 @@ function check(name, ok, detail) {
   await app.advance(1);
 
   // Improve: red gears by #R,g (the review flags up point 20 and down point 23, i.e. gears 20 and 22)
-  app.win.openGearList(); st.homeSel = 0; app.win.renderGearList();
+  st.homeSel = 0; app.win.renderGearList();
   const n0 = redos().length;
   $('glImprove').click();
   await until(() => redos().length > n0, 5, 0.1);

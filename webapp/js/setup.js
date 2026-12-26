@@ -4,30 +4,40 @@
 // Classic script sharing the page's global scope; index.html loads the files in order (see its loader).
 'use strict';
 
-var setupPage = 'welcome';   // the first-run pages: 'welcome', then 'plan'
-
-// The welcome and the plan stand where the old walkthrough did (same rules for when they show).
+// The start page: what is coming, in three parts, and one button. The first time, or before a new
+// calibration (from the hub). It stands where the old walkthrough did (same rules for when it shows).
 function renderSetupIntro(show) {
   setHidden('setupIntro', !show);
   if (!show) return;
-  var connected = state.conn === 'connected';
-  if (state.homeWalk) setupPage = 'plan';   // "Start over": straight to the plan
-  setHidden('suWelcome', setupPage !== 'welcome');
-  setHidden('suPlan', setupPage !== 'plan');
-  $('suConn').textContent = connected ? 'Bridge connected' : 'Bridge not connected';
-  $('suConn').className = 'su-conn' + (connected ? ' on' : '');
+  var connected = state.conn === 'connected', again = !!state.homeWalk, same = sameSpot();
+  function txt(id, t) { if ($(id).textContent !== t) $(id).textContent = t; }
+  txt('suPlanT', !again ? 'Let’s teach the bridge your bike' : state.movedStart ? 'Start over in the new spot' : 'Calibrate again');
+  txt('suPlanP', again ? 'About 15 minutes. ' + (same && state.v36 ? 'The new readings are averaged with what you have.' : 'What you have now stays until part 2 is done.') : 'About 15 minutes on the bike. After part 2 you can stop and ride.');
+  txt('suReadyMin', same ? '1 min' : '2 min');
+  txt('suReadyText', same ? 'Learn your pedalling, one slow sweep of the lever.' : 'Check the bridge’s spot, learn your pedalling, one slow sweep of the lever.');
   $('suStart').disabled = !connected || !state.s;
-  $('suStart').textContent = connected ? 'Start part 1' : 'Connect the bridge first';
+  txt('suStart', connected ? 'Start part 1' : 'Connect the bridge first');
   setHidden('suPart3', !!state.s && !state.v32);   // (a bridge without a down pass)
-  var up = pressPreferred() ? 'Gear 1 to 24. One tap at each.' : 'Gear 1 to 24. Hold each until it saves.';
-  if ($('suUpText').textContent !== up) $('suUpText').textContent = up;
-  setHidden('suBackHome', !(state.homeWalk && !!(state.s && state.s.flags.V)));   // (#104: also before the hub's re-read)
+  txt('suUpText', pressPreferred() ? 'Gear 1 to 24. One tap at each.' : 'Gear 1 to 24. Hold each until it saves.');
+  setHidden('suNotNow', again);
+  var rec = flowRecord();   // (a calibrated bridge whose calibration couldn't be read: the hub has this row otherwise)
+  setHidden('suCarryOn', !(connected && !again && state.v33 && state.s && state.s.flags.V && rec && rec.downDone === false));
+  setHidden('suBackHome', !(again && !!(state.s && state.s.flags.V)));   // (#104: also before the hub's re-read)
 }
+// "Calibrate again": the bridge is where it was and has a calibration from there, so its spot needn't be
+// checked first (the sweep still says so if the signal is weak)
+function sameSpot() { return !!(state.homeWalk && !state.movedStart && state.v33 && state.s && state.s.flags.V); }
+
+// Has this phone been through the taps once (a whole up pass)? Then the card that explains them stays away.
+var TAPS_KEY = 'm3bridge.taps';
+function tapsKnown() { try { return localStorage.getItem(TAPS_KEY) === '1'; } catch (e) { return false; } }
+function setTapsKnown() { try { localStorage.setItem(TAPS_KEY, '1'); } catch (e) {} }
 
 // The intro card before part 2 (press mode: nothing is saved until the first tap, so the board can wait)
 function chapterUpDue(s) {
   return !!s && isV33() && s.cal === 1 && s.flow === 4 && s.step === 0 && s.pass === 'u' && !state.points.length &&
-    !!s.flags.T && !s.flags.I && !state.learnFailed && !state.chapterUpSeen;
+    !!s.flags.T && !s.flags.I && !state.learnFailed && !state.chapterUpSeen &&
+    (!tapsKnown() || !!(state.survey && state.survey.verdict && state.survey.verdict !== 'ok'));   // (a rider who has done it before starts at gear 1, unless the sweep went badly)
 }
 
 // A sweep the bridge wasn't happy with (Z verdict): said here, where the rider stops to read, before
@@ -60,7 +70,9 @@ function shortDate(iso) {
   return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
 }
 // The hub's status block and "Make it better" rows (on the "Your calibration" list)
-function renderSetupHub(q, bad, unsure, fixable, noDown) {
+function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
+  // coming down: not done, or stopped part of the way (the lowest gear it got to; it goes on from the next one)
+  var low = downs.length ? Math.min.apply(null, downs) - 1 : 0, partDown = isV33() && !state.learnFailed && low > 1;
   var word = setupLevel(bad, unsure, noDown);
   // (#113: one stable line that says what the icon says)
   var when = bad ? bad + ' gear' + (bad === 1 ? ' needs' : 's need') + ' another look'
@@ -68,16 +80,23 @@ function renderSetupHub(q, bad, unsure, fixable, noDown) {
   var html = '<span class="su-ico ' + (bad ? 'warn' : 'ok') + '" aria-hidden="true">' + (bad
       ? '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 5 V11 M10 14.5 V15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
       : '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5 L8 14.5 L16 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') +
-    '</span><span><span class="su-word">' + esc(word) + '</span><span class="su-when">' + esc((noDown ? 'Going up' : 'Up and down') + ' · ' + when) + '</span></span>';
+    '</span><span><span class="su-word">' + esc(word) + '</span><span class="su-when">' + esc((noDown ? 'Going up' : partDown ? 'Up, and down to gear ' + low : 'Up and down') + ' · ' + when) + '</span></span>';
   if ($('glStatus').innerHTML !== html) $('glStatus').innerHTML = html;
   var redoList = [];
   for (var g = 1; g <= GEARS; g++) if (q[g].level && q[g].edges.some(function (e) { return !(state.keptEdges || {})[e.pass + e.point]; })) redoList.push(g);
   var rows = [];
+  var stale = !noDown && !partDown && state.v36 && (flowRecord() || {}).downDone === false;   // [v3.6] a new up pass on the old down points
+  if (stale) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · one more reading coming down' });
+  else if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
+  else if (partDown) rows.push({ act: 'down', dot: 'accent', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
   if (fixable) {
     var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';
-    rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Redo ' + names, s: 'About ' + Math.max(1, fixable) + ' min' });
+    rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Improve ' + names, s: (state.v35 ? fixable * 4 + ' taps · about ' : 'About ') + Math.max(1, Math.round(fixable * .6)) + ' min' });
   }
-  if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
+  if (state.v36 && !noDown && !fixable) {
+    var rf = refineGears();
+    rows.push({ act: 'refine', dot: 'accent', t: 'Refine the middle gears', s: 'One more reading of ' + rf.slice(0, -1).join(', ') + ' and ' + rf[rf.length - 1] + ' · ' + rf.length * 4 + ' taps' });
+  }
   rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
   rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
   rows.push({ act: 'moved', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });
@@ -91,6 +110,7 @@ function renderSetupHub(q, bad, unsure, fixable, noDown) {
 function setupHubAct(act) {
   state.hubNote = '';
   if (act === 'improve') startImprove();
+  else if (act === 'refine') startRefine();
   else if (act === 'down') sendDownCmd();
   else if (act === 'check') { state.gearList = null; startGearCheck(); if (state.check) state.check.fromHub = true; }
   else if (act === 'again') calibrateAgain();

@@ -119,7 +119,10 @@ body.calfocus .top-x {
 .top-x svg { width: 16px; height: 16px; flex: none; }
 .top-x .lbl { display: none; font-size: .9rem; font-weight: 600; white-space: nowrap; }
 body.calfocus .top-x.armed { background: var(--bad); color: var(--bad-ink); padding: 0 16px 0 14px; }
-.top-x.armed .lbl { display: inline; }
+.top-x.armed .lbl, .top-x.fin .lbl { display: inline; }
+/* coming down: "Finish" (it keeps what is measured), not a bare x */
+body.calfocus .top-x.fin { padding: 0 16px; }
+.top-x.fin svg { display: none; }
 body.calfocus .top-x.armed ~ .top-title { visibility: hidden; }
 body.calfocus .top-undo {
   display: inline-flex; align-items: center; justify-content: flex-end; flex: none; min-width: 64px; height: 44px; padding: 0 4px;
@@ -142,8 +145,6 @@ body.calfocus #calActive:has(#confirmBtns:not([hidden])) .cal-btns { margin-top:
 /* press mode: no CAPTURE button; its row is the circle's (on both passes: "Finish without the down pass"
    sits in the line under the circle) */
 #calActive:has(#btnCapture[hidden]):not(.nopoint) { --sx1: -50px; }
-#calActive:has(#btnCapture:not([hidden])):has(#btnSkipDown:not([hidden])) { --sx1: 44px; }   /* (auto mode: CAPTURE and the down pass's button both need room) */
-.cal-foot:has(#btnSkipDown:not([hidden])) #stopNote, .cal-foot:has(#behindHint:not([hidden])) #btnSkipDown { display: none; }
 /* #88: notes take the count's place under the circle (.cal-foot), so nothing else resizes the circle */
 .cal-foot { min-height: 3.4rem; }
 .cal-foot:has(#behindHint:not([hidden])) #calCount, .cal-foot:has(#behindHint:not([hidden])) #stopNote { display: none; }
@@ -420,8 +421,6 @@ main {
 /* [v3.2] N,behind: the agreeing turns sit behind the previous point */
 .behind-hint { color: var(--warn); padding: 0 8px; font-size: clamp(.95rem, 2.3vh, 1.2rem); font-weight: 600; line-height: 1.35; text-align: center; }   /* #88: a line, not a box */
 .behind-hint b { color: inherit; }
-.btn.skipdown { display: block; margin: 2px auto 0; min-height: 40px; padding: 4px 16px; font-size: .95rem; background: transparent; color: var(--accent); font-weight: 500; }
-.btn.skipdown.armed { background: var(--bad); color: var(--bad-ink); border-color: var(--bad); }
 #calActive.redoing .cal-btns .btn.danger { grid-column: 1 / -1; }
 /* [v3.3] one flow of numbered steps: "Step 3 of 6 · Sweep the lever" and 6 small segments */
 .crumbs { display: flex; flex-direction: column; gap: 8px; }
@@ -585,13 +584,12 @@ main {
 
 /* calibration walkthrough (idle screen) */
 #calIdle { display: flex; flex-direction: column; gap: 28px; }
-#view-cal:has(#calResume) #resultCard.result.first { order: -1; }   /* #27: "Calibration stopped" comes first (even before the resume offer) */
+#resultCard.result.first { order: -1; }   /* #27: "Calibration stopped" comes first */
 /* #34: with the Connect card above it, the walkthrough's picture gives up room so Continue stays above the tab bar */
 body:has(#connCard.show) .onb-art { height: min(150px, 18vh); }
 body:has(#connCard.show) .onb-art .art-ring { width: min(150px, 18vh); height: min(150px, 18vh); }   /* #79 */
 body:has(#connCard.show) .onb-art .art-disc { --d: min(130px, 16vh); padding: 8px; }
 body:has(#connCard.show) .onb-art .art-disc.small { --d: min(96px, 12vh); }
-#view-cal:has(#calResume:not([hidden])) #resultCard { order: 1; }   /* "Pick up where you stopped" first */
 .onb { padding-top: 0; }
 .onb { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 8px 8px 0; touch-action: pan-y; }
 .onb-art { position: relative; width: 100%; height: min(220px, 26vh); display: grid; place-items: center; }
@@ -759,17 +757,9 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 .su { display: flex; flex-direction: column; }
 #view-cal:has(#setupIntro:not([hidden])) .onb-more, #view-cal:has(#setupIntro:not([hidden])) #calMore { display: none; }
 .su-page { display: flex; flex-direction: column; gap: 10px; }
-#suWelcome { min-height: calc(100svh - 190px); }
-.su-top { display: flex; justify-content: flex-end; }
-.su-conn { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--muted); background: var(--surface); padding: 6px 10px; border-radius: 999px; }
-.su-conn::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.su-conn.on::before { background: var(--ok); }
-.su-art { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 150px; }
-.su-art svg { width: min(240px, 60vw); height: auto; max-height: 30svh; }
 .su-h1 { margin: 0; font-size: 1.9rem; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; }
 .su-p { margin: 0; font-size: 1.02rem; line-height: 1.4; color: var(--muted); }
 .su-not { align-self: center; min-height: 44px; }
-.su-back { align-self: flex-start; min-height: 44px; min-width: 44px; margin-left: -8px; padding-left: 8px; display: flex; align-items: center; color: var(--accent); }
 .su-steps { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 .su-steps li { display: flex; gap: 14px; }
 .su-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-fill); color: #fff; font-size: .85rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
@@ -781,12 +771,6 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 .su-sd { font-size: .92rem; color: var(--muted); line-height: 1.35; margin-top: 3px; }
 .su-tag { font-size: .8rem; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--surface2); color: var(--muted); margin-left: 4px; vertical-align: 1px; }
 .su-ready { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: .86rem; font-weight: 600; color: var(--ok); background: var(--ok-bg); padding: 5px 10px; border-radius: 10px; }
-.su-later { margin: 0; font-size: .86rem; color: var(--muted); text-align: center; }
-@keyframes su-pulse { 0%, 100% { opacity: .2; } 50% { opacity: 1; } }
-.su-w1 { animation: su-pulse 2.4s ease-in-out infinite; }
-.su-w2 { animation: su-pulse 2.4s ease-in-out .4s infinite; }
-.su-w3 { animation: su-pulse 2.4s ease-in-out .8s infinite; }
-@media (prefers-reduced-motion: reduce) { .su-w1, .su-w2, .su-w3 { animation: none; } }
 /* the intro card before part 2: it alone fills the step screen */
 #calActive.chapter > :not(#chapterCard) { display: none !important; }
 .su-chapter { display: flex; flex-direction: column; gap: 10px; flex: 1; padding-top: 18px; }

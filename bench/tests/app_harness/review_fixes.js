@@ -230,7 +230,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     check('stopping the down pass with (x) does not start the gear check by itself', !(st.check && st.check.phase === 'run'),
       st.check && st.check.phase);
     check('...the gear list offers it instead (#117: and Finish and ride)', !!st.gearList && !app.$('gearList').hidden && app.$('glCheck').hidden === false && app.$('glFinish').hidden === false);
-    app.$('resumeCheck').click();
+    app.$('glCheck').click();
     while (st.check.phase === 'run') app.M3.checkAnswer(5);
     check('the gear check summary keeps the breadcrumb (step 6)', app.win.flowNow() === 6 && app.$('crumbs').hidden === false);
   }
@@ -349,7 +349,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.upPass(['u,20']);
     app.$('upContinue').click();
     await app.downPass(23, 12);
-    app.$('btnSkipDown').click(); await app.advance(0.5); app.$('btnSkipDown').click();   // Finish without the down pass (two taps, #61)
+    app.$('topX').click(); await app.advance(0.5); app.$('topX').click();   // Finish, in the top bar (two taps, #61)
     await app.f('K,1,120.0,3.00,6,saved');
     await app.f('F,u,20,behind,1.0,2.0,3.0');
     await app.f('F,end,1');
@@ -408,7 +408,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.f(S({}));
     st.review = null; app.win.maybeOfferCheck();                     // (the flagged gear left as it is)
     check('#9 the finish (gear list): Check a few gears / Finish and ride, no start screen', !!st.gearList && !app.$('gearList').hidden &&
-      app.$('calIdle').hidden && app.$('calResume').hidden && !app.$('glFinish').hidden);
+      app.$('calIdle').hidden && !app.$('glFinish').hidden);
     check('#11 the gear list shows the flagged gear red, and why when tapped', app.win.gearQuality()[15].level === 2 &&
       (app.$('glGrid').innerHTML.match(/class="gl-g q2[^"]*" type="button" data-gear="15"/) || []).length === 1, app.$('glLead').textContent);
     st.gearList.sel = 15; app.win.renderGearList();   // (a tap on chip 15: the DOM stub has no event targets)
@@ -517,7 +517,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await f2(S({}));
     const q2 = app2.win.gearQuality();
     check('#12 ...and opens on Setup\'s hub (its gears, "Make it better"), not the welcome', !app2.$('gearList').hidden && app2.$('setupIntro').hidden &&
-      app2.$('glTitle').textContent === 'Setup' && !app2.$('glMore').hidden && /Redo gear/.test(app2.$('glMore').innerHTML) && /Start over/.test(app2.$('glMore').innerHTML),
+      app2.$('glTitle').textContent === 'Setup' && !app2.$('glMore').hidden && /Improve \d+ gears|Improve gear/.test(app2.$('glMore').innerHTML) && /Start over/.test(app2.$('glMore').innerHTML),
       app2.$('glTitle').textContent);
     check('#12 ...with the red flag, the narrow gear, and the hold-still tries restored from the saved file', q2[15].level === 2 && q2[9].level === 1 && q2[5].level === 1,
       [5, 9, 15].map((g) => g + ':' + q2[g].level).join(' '));
@@ -736,7 +736,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.upPass(['u,20']);
     app.$('upLater').click();
     await app.f(S({}));
-    app.$('resumeDown').click();
+    app.win.setupHubAct('down');   // the hub's first row
     await app.f('E,ok,down');
     check('E,ok,down is not taken for "saved"', app.toasts.indexOf('Redone and saved') < 0 && app.toasts.indexOf('Best guess used and saved') < 0);
     await app.f(S({ cal: 1, flow: 5, step: 22, pass: 'd' }));
@@ -776,10 +776,11 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.upPass(['u,20']);
     app.$('upLater').click();
     await app.f(S({}));
-    const before = st.review && st.review.items.length;
+    const flags = () => (st.lastFlags || []).map((f) => f.pass + f.point).join(' '), before = flags();
     app.$('calStart').click();
     app.$('placeBack').click();
-    check('Start calibration, then Back: the review list and result are kept', before === 1 && st.review && st.review.items.length === 1 && !!st.result);
+    check('Start calibration, then Back: the flagged gear (red on the hub) and the result are kept', before === 'u20' && flags() === 'u20' && !!st.result &&
+      app.win.gearQuality()[20].level === 2, before + ' / ' + flags());
   }
   {
     const app = mk(); const st = app.M3.state;
@@ -840,13 +841,18 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     check('...and the gear check is saved with it', /# gear_check:/.test(app.win.getCsv(st.result.recordId) || ''), app.$('rckSaved').textContent);
   }
   {
-    // resume offers only for a bridge that says it is calibrated
+    // what is left (coming down) is offered on the hub, only for a bridge that says it is calibrated
     const app = mk();
     app.store['m3bridge.flow'] = JSON.stringify({ downDone: false, checkDone: false, at: '2026-10-10T10:00:00Z' });
     await app.f(S({ gear: 0, flags: '' }));
-    check('no resume offer while the bridge is uncalibrated', app.$('calResume').hidden === true);
+    app.win.showView('cal'); app.M3.render();
+    check('no offer to carry on while the bridge is uncalibrated', app.$('gearList').hidden && app.$('suCarryOn').hidden === true);
     await app.f(S({}));
-    check('...and it shows once it is calibrated', app.$('calResume').hidden === false);
+    app.M3.render();
+    for (let p = 1; p <= 25; p++) await app.f('Q,' + p + ',' + p * 3 + '.0,1.0,2.0', 0.02);
+    await app.f('Q,end,120.0,3.00,6', 0.02); await app.f('F,end,0', 0.02); await app.f(S({}));
+    check('...and once it is calibrated: the hub, with the way down as its first row', !app.$('gearList').hidden && app.$('setupIntro').hidden &&
+      /^<div class="su-kick">Make it better<\/div><div class="su-rows"><button class="su-row" type="button" data-su="down"/.test(app.$('glMore').innerHTML), app.$('glMore').innerHTML.slice(0, 160));
   }
   // ---------------------------------------------------------------- pass 3 (#70-#76)
   const up3 = (p) => (p === 25 ? '75.0' : (p * 3).toFixed(1));
@@ -989,7 +995,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     const app2 = loadApp({ search: '' }); Object.assign(app2.store, app.store); app2.win.loadRecords(); app2.connect();
     let t2 = 1; const f2 = async (l) => { t2 += 0.05; await app2.feed(t2, l); };
     await f2(S({}));
-    app2.$('resumeDown').click();
+    app2.win.setupHubAct('down');
     await f2('E,ok,down');
     for (let p = 23; p >= 2; p--) { await f2(S({ cal: 1, flow: 5, step: p - 1, pass: 'd' })); await f2('C,down,' + p + ',' + (p * 3 - 1) + '.0,1.0,2.0'); }
     await f2('K,1,120.0,3.00,6,saved');
@@ -1054,7 +1060,9 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.f(S({ cal: 7, flow: 4, step: 22, pass: 'd' }));
     check('#81 after Later, while the bridge still says cal 7: no step strip', app.$('crumbs').hidden === true, app.$('crumbT').textContent);
     await app.f(S({}));
-    check('#58 ...the resume card shows, without a review card stacked on it', !app.$('calResume').hidden && app.$('reviewCard').hidden);
+    check('"Ride now, finish later" goes to the Ride tab', app.M3.state.view === 'ride', app.M3.state.view);
+    app.win.showView('cal'); app.M3.render();
+    check('#58 ...and Setup shows its hub with the way down, no review card stacked on it', !app.$('gearList').hidden && /data-su="down"/.test(app.$('glMore').innerHTML) && app.$('reviewCard').hidden);
     // #83: the down pass not done: the list doesn't say coming down looks good
     app.win.openGearList();
     app.M3.render();

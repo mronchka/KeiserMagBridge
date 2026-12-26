@@ -39,6 +39,11 @@ function median(a) {
   return s.length ? s[s.length >> 1] : NaN;
 }
 
+// [v3.6] with a down pass the bridge merges both passes and its F list is the whole verdict: its raw points
+// may look very narrow or out of order while it is happy with them. (A readback that came incomplete, a best
+// guess and a gear check that differed still show: they are not about the points.)
+function boardJudges() { return !!state.v36 && state.downPoints.length >= 5; }
+
 // Per gear: { level: 0 good / 1 unsure / 2 bad, why: [text], edges: [{pass, point, reason}] } (the edges to redo).
 function gearQuality() {
   var q = {}, g, p;
@@ -53,6 +58,7 @@ function gearQuality() {
   var up = {}, dn = {};
   state.points.forEach(function (x) { up[x.point] = x; });
   state.downPoints.forEach(function (x) { dn[x.point] = x; });
+  var byBoard = boardJudges();
   // red: the bridge's own check after saving (F lines). Down point N is gear N-1's top edge.
   (state.lastFlags || []).forEach(function (it) {
     var gear = Math.min(GEARS, it.pass === 'd' ? it.point - 1 : it.point);   // (up point 25, the top, is gear 24's end)
@@ -82,7 +88,7 @@ function gearQuality() {
   for (p = 2; p <= GEARS; p++) if (up[p] && up[p - 1]) steps.push({ p: p, d: dist3(up[p], up[p - 1]) });
   var ms = median(steps.map(function (x) { return x.d; }).filter(fin));
   steps.forEach(function (x) {
-    if (fin(x.d) && fin(ms) && x.d < 0.6 * ms) {
+    if (!byBoard && fin(x.d) && fin(ms) && x.d < 0.6 * ms) {
       mark(x.p - 1, 1, 'It is very narrow: the lever moves ' + Math.round(100 * x.d / ms) + '% as far to gear ' + x.p + ' as for most gears.',
         { pass: 'u', point: x.p, reason: 'narrow' });
     }
@@ -92,13 +98,13 @@ function gearQuality() {
   for (p = 2; p <= TOTAL_POINTS - 2; p++) if (up[p] && dn[p]) gaps.push({ p: p, d: dist3(up[p], dn[p]) });
   var mg = median(gaps.map(function (x) { return x.d; }).filter(fin));
   gaps.forEach(function (x) {
-    if (fin(x.d) && fin(mg) && x.d > Math.max(2 * mg, mg + 4)) {
+    if (!byBoard && fin(x.d) && fin(mg) && x.d > Math.max(2 * mg, mg + 4)) {
       mark(x.p, 1, 'It starts in quite a different place going up and coming down (' + (x.d / mg).toFixed(1) + '\u00d7 the usual difference).',
         { pass: 'u', point: x.p, reason: 'gap' });
     }
   });
   // yellow: points that took a while (two or more hold-still notices) or were gone back to
-  var st = state.pointStats || {};
+  var st = byBoard ? {} : state.pointStats || {};
   Object.keys(st).forEach(function (k) {
     var pass = k.charAt(0), point = +k.slice(1), s = st[k], gear = pass === 'd' ? point - 1 : point;
     var edge = edgeWords(pass, point);
@@ -119,6 +125,8 @@ function improveEdges(q) {
       });
     }
   });
+  // [v3.5] by taps: up the lever in one go, not back and forth
+  if (state.v35) out.sort(function (a, b) { return itemGear(a) - itemGear(b); });
   return out;
 }
 function qualityLevels(q) { var l = {}; for (var g = 1; g <= GEARS; g++) l[g] = q[g].level; return l; }
@@ -140,6 +148,12 @@ function improveSummary(before) {
   if (same.length) out.push(names(same) + (same.length === 1 ? ' needs' : ' need') + ' another look.');
   if (moved.length) out.push(names(moved) + (moved.length === 1 ? ' changed' : ' changed') + ' with ' + (moved.length === 1 ? 'it' : 'them') + ' (neighbours share an edge).');
   return out.join(' ');
+}
+function refineSummary(imp) {
+  var d = imp.done || [];
+  if (!d.length) return 'Nothing changed.';
+  var more = improveSummary(imp.before);
+  return 'One more reading of gear' + (d.length === 1 ? ' ' : 's ') + (d.length === 1 ? d[0] : d.slice(0, -1).join(', ') + ' and ' + d[d.length - 1]) + ', averaged in.' + (more ? ' ' + more : '');
 }
 function pickedSummary(g, before, saved) {
   if (!saved) return 'Gear ' + g + ' left as it was.';   // (#119: skipped or cancelled)
@@ -165,7 +179,7 @@ function openGearList() {
       (state.improvedGears = state.improvedGears || {})[imp.picked] = true;
       state.sheetGear = imp.picked;
       note = (state.guessed || {})[imp.picked] && imp.guessOnly ? 'Gear ' + imp.picked + ': the bridge\u2019s best guess is in use.' : pickedSummary(imp.picked, imp.before, !!imp.savedAny);
-    } else note = improveSummary(imp.before);
+    } else note = (imp.refine || (state.v36 && !improveSummary(imp.before))) ? refineSummary(imp) : improveSummary(imp.before);
     state.improving = null;
     state.review = null; state.redoResult = null; state.fixPaused = false;   // (the pass is over: no queue left behind)
     backToHub(note);
@@ -223,6 +237,24 @@ function startImprove(pick, picked) {
   render();
 }
 
+// [v3.6] Refine: another reading of four middle gears, where the console's lag is widest. The bridge averages
+// it with what it has, so it helps green gears too. Every other gear, the ones read least often first: a
+// redo measures where a gear starts going up and where it ends coming down, so four gears cover the stretch.
+var REFINE_N = 4;
+function refineGears() {
+  var reads = (flowRecord() || {}).reads || {}, all = [], out = [];
+  for (var g = LAG_FROM; g <= LAG_TO; g++) all.push(g);
+  all.sort(function (a, b) { return (reads[a] || 0) - (reads[b] || 0) || a - b; });
+  all.forEach(function (x) { if (out.length < REFINE_N && !out.some(function (y) { return Math.abs(x - y) < 2; })) out.push(x); });
+  return out.sort(function (a, b) { return a - b; });
+}
+function startRefine() {
+  var edges = [];
+  refineGears().forEach(function (g) { edges = edges.concat(gearRedoEdges(g)); });
+  startImprove(edges, 0);
+  if (state.improving) state.improving.refine = true;
+}
+
 function finishGearList() {
   state.gearList = null;
   state.checkDone = true;
@@ -235,20 +267,25 @@ function finishGearList() {
 // nothing else on the Calibrate screen). The page reads the calibration back quietly when it hasn't got it.
 function homeListDue() {
   var s = state.s;
-  var rec = flowRecord();
   return state.v33 && state.conn === 'connected' && !!s && s.cal === 0 && !!s.flags.V && !state.place && !state.upSaved &&
-    !state.check && !reviewItems().length && !state.gearList && !state.homeWalk && !state.improving && !state.edit &&
-    !(rec && rec.downDone === false);
+    !state.check && !reviewItems().length && !state.gearList && !state.homeWalk && !state.improving && !state.edit;
 }
 // (#22: only once read on this link, or calibrated on it)
+// [v3.6] the run is over and the page is reading back what the bridge stored
+function runReadback() {
+  return !!(state.v36 && state.conn === 'connected' && state.s && state.s.cal === 0 && !state.improving && !state.gearList && !state.edit &&
+    (state.wantReadback || state.qFromEdit) && state.result && state.result.type === 'K' && state.result.ok);
+}
 function homeListShown() {
+  if (runReadback()) return false;
   if (state.points.length !== TOTAL_POINTS || state.gearList || state.homeWalk || state.improving) return false;
+  if (linkBack() && state.dropS && state.dropS.cal !== 0) return false;   // (a run was going on: "paused" says it, not the gears)
   // (while it is read again: the last one, then the new; #75: not once the reads gave up)
   if (homeListDue()) return !!state.homeRead || (!!state.homeShownBefore && (state.homeTries || 0) < 3);
   // #65: a drop: keep showing it (its buttons are off until the link is back)
   return (state.conn !== 'connected' || !state.s) && !!state.homeShownBefore && !state.place && !state.check && !calRunning(state.s);   // (#77: until the first status line)
 }
-function calibrateAgain() { state.movedStart = false; state.homeWalk = true; state.homeSel = 0; onbIdx = 0; setupPage = 'plan'; state.sheetGear = 0; render(); }   // (#80: from page 1; Setup: the plan)
+function calibrateAgain() { state.movedStart = false; state.homeWalk = true; state.homeSel = 0; onbIdx = 0; state.sheetGear = 0; render(); }   // (#80: from page 1; Setup: the plan)
 
 var gearListKey = '';
 function renderGearList() {
@@ -282,8 +319,7 @@ function renderGearList() {
       (unsure ? unsure + ' ' + (unsure === 1 ? 'is' : 'are') + ' unsure' : '') + '. ' + (noDown ? 'Coming down isn\u2019t measured yet. ' : '') + 'Tap a gear to see why.';
   // Setup's hub (a returning rider): its own count line under the status
   if (gl.home && !gl.redone && !gl.improved) {
-    lead = reading ? 'Reading the bridge\u2019s calibration\u2026' : !bad && !unsure ? 'All ' + GEARS + ' gears look good. Tap one to see it.'
-      : (GEARS - bad - unsure) + ' gears look good · ' + (bad + unsure) + ' could be better. Tap one to see why.';
+    lead = reading ? 'Reading the bridge\u2019s calibration\u2026' : 'Tap a gear to see ' + (bad || unsure ? 'why.' : 'it or redo it.');   // (the line above has the count)
     if (state.hubNote && !reading) lead = state.hubNote + ' ' + lead;   // (#108: what the last action did)
     if (!connected) lead = 'Reconnect the bridge to make changes. ' + lead;   // (#109)
   }
@@ -320,5 +356,5 @@ function renderGearList() {
   setHidden('glStatus', !gl.home);
   setHidden('glMore', !gl.home);
   setHidden('glBtns', !!gl.home);
-  if (gl.home) renderSetupHub(q, bad, unsure, fixable, noDown);
+  if (gl.home) renderSetupHub(q, bad, unsure, fixable, noDown, downs);
 }
