@@ -793,6 +793,14 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 .su-ch-rows { display: flex; flex-direction: column; gap: 16px; margin: 14px 0; flex: 1; }
 .su-ch { display: flex; gap: 14px; align-items: center; font-size: 1rem; line-height: 1.35; }
 .su-chi { flex: none; width: 56px; height: 56px; border-radius: 16px; background: var(--surface); display: flex; align-items: center; justify-content: center; }
+/* a weak sweep's warning on a short screen: the rest gives up room so the button stays on it */
+@media (max-height: 760px) {
+  .su-chapter:has(#sweepWarn:not([hidden])) { padding-top: 6px; }
+  .su-chapter:has(#sweepWarn:not([hidden])) .switch-row { min-height: 52px; }
+  .su-chapter:has(#sweepWarn:not([hidden])) .switch-row .s, .su-chapter:has(#sweepWarn:not([hidden])) .switch-row br { display: none; }
+  .su-chapter:has(#sweepWarn:not([hidden])) .su-ch-rows { gap: 10px; margin: 6px 0; }
+  .su-chapter:has(#sweepWarn:not([hidden])) .su-chi { height: 44px; }
+}
 /* the three parts at the top */
 .crumb-segs { grid-template-columns: repeat(3, 1fr) !important; }
 .crumb-l { display: none !important; }   /* (#114/#115: the bars and the line above say it; the row cost the circle 20 px) */

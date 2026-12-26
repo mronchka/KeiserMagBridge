@@ -128,6 +128,7 @@ function renderCal() {
   var chapter = !!active && chapterUpDue(s);
   $('calActive').classList.toggle('chapter', chapter);
   setHidden('chapterCard', !chapter);
+  if (chapter) renderSweepWarn();
   // [v3.2] a redo (or the gear check) keeps the circle at the top: hide the result card until it ends
   if (state.result) setHidden('resultCard', resultCardHidden());
   $('calStart').disabled = !connected || !s;

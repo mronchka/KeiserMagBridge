@@ -30,6 +30,20 @@ function chapterUpDue(s) {
     !!s.flags.T && !s.flags.I && !state.learnFailed && !state.chapterUpSeen;
 }
 
+// A sweep the bridge wasn't happy with (Z verdict): said here, where the rider stops to read, before
+// 47 taps on a spot that may not work. Carrying on is allowed: the board does too.
+function renderSweepWarn() {
+  var v = state.survey && state.survey.verdict, T = {
+    weak: ['Weak signal on that sweep', 'Gears may flicker. Better: tap ✕ twice, move the bridge closer to the magnets and start again.'],
+    saturated: ['Too close to the magnets', 'The sensor was at its limit. Better: tap ✕ twice, move the bridge a little further away and start again.'],
+    folded: ['The lever’s path doubles back', 'Two gears may look the same. Better: tap ✕ twice, move the bridge a little and start again.']
+  }[v] || (v && v !== 'ok' ? ['The bridge wasn’t sure about that sweep', 'Better: tap ✕ twice and sweep again, slowly.'] : null);
+  setHidden('sweepWarn', !T);
+  if (!T) return;
+  if ($('sweepWarnT').textContent !== T[0]) $('sweepWarnT').textContent = T[0];
+  if ($('sweepWarnS').textContent !== T[1]) $('sweepWarnS').textContent = T[1];
+}
+
 // The three parts of setup, for the bar at the top: Get ready (steps 1-3), Up (4), Down (5).
 function setupPart(f) { return f >= 1 && f <= 3 ? 1 : f === 4 ? 2 : f === 5 ? 3 : 0; }
 

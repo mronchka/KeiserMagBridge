@@ -93,7 +93,8 @@ function onZ(p) {
   logLine('Sweep: lever path ' + fmt(z.pathLen, 1) + ' µT, noise ' + fmt(z.noise, 2) + ' µT, ' +
     (z.spot === 'same' ? 'same spot as last time' : z.spot === 'new' ? 'the board has moved since last time' : 'first calibration here') +
     ', signal ' + (words[z.verdict] || z.verdict) + '.', 'sys');
-  if (z.verdict && z.verdict !== 'ok') toast('Signal ' + (words[z.verdict] || z.verdict) + ': see the Console');
+  // (press mode: the part 2 card says it and stays, renderSweepWarn)
+  if (z.verdict && z.verdict !== 'ok' && !(state.s && state.s.flags.T)) toast('Signal ' + (words[z.verdict] || z.verdict) + ': see the Console');
   return true;
 }
 
