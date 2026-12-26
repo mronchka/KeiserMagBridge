@@ -132,11 +132,11 @@
         <path d="M62 86 L78 102 L110 68" fill="none" stroke="var(--ok)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path>
       </svg>
       <h2>Ready to ride</h2>
-      <p class="su-p">All the gears going up are saved. Zwift now sees the gear your console shows.</p>
+      <p class="su-p">Gears 1 to 24 are saved going up.</p>
       <div class="su-better">
         <div class="su-kick">Make it better <span>5 min</span></div>
         <div class="t">Back down through the gears</div>
-        <div class="s">The console changes later coming down, so go slowly: the next numbers come close together. Stop any time; what’s done is kept.</div>
+        <div class="s">The numbers change later coming down, then close together. Go slowly. Stop any time; what’s done is kept.</div>
       </div>
       <div class="btn-stack">
         <button class="btn primary big" id="upContinue" type="button">Continue down</button>
@@ -226,14 +226,6 @@
         <h2 style="margin:0">Your calibration</h2>
         <p class="small muted" style="margin:6px 0 0">Reading it from the bridge…</p>
       </div>
-      <!-- [v3.3] pick up where the last calibration stopped (first, above the walkthrough) -->
-      <div class="card resume" id="calResume" hidden>
-        <h2 style="margin:0">Pick up where you stopped</h2>
-        <p class="small muted" style="margin:0" id="resumeText"></p>
-        <button class="btn primary wide" id="resumeDown" type="button">Continue down through the gears</button>
-        <button class="btn text" id="resumeCheck" type="button">Check a few gears</button>
-        <button class="linkbtn" id="resumeNew" type="button">Start a new calibration</button>
-      </div>
       <!-- One step at a time, Apple-style: a picture, a title, one sentence. Steps come from
            CAL_INTRO (crank mode on v3 firmware, hold-still on v2); the last page starts. -->
       <!-- Setup, first run: a welcome, then the plan (the old walkthrough below stays hidden) -->
@@ -248,6 +240,7 @@
           </ol>
           <button class="btn primary big" id="suStart" type="button">Start part 1</button>
           <button class="linkbtn su-not" id="suNotNow" type="button">Not now</button>
+          <button class="linkbtn su-not" id="suCarryOn" type="button" hidden>Carry on coming down from last time</button>
           <button class="linkbtn su-not" id="suBackHome" type="button" hidden>Back to Setup</button>
         </div>
       </div>

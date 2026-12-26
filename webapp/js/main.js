@@ -66,11 +66,11 @@ $('upLater').addEventListener('click', function () {
   state.upSaved = false;
   state.fixHold = false;
   if (reviewItems().length) state.fixPaused = true;   // flagged gears wait on their card
+  state.review = null;   // (the hub shows them, with the way down as its first row)
+  if (state.view === 'cal') showView('ride');   // "Ride now"
   render();
 });
-$('resumeDown').addEventListener('click', sendDownCmd);
-$('resumeNew').addEventListener('click', calibrateAgain);   // #58: the walkthrough (and Start) instead
-$('resumeCheck').addEventListener('click', function () { state.checkDone = false; startGearCheck(); });
+$('suCarryOn').addEventListener('click', sendDownCmd);   // (only while the hub can't show: its row does this)
 $('staleReload').addEventListener('click', function () { location.reload(); });
 $('btnCapture').addEventListener('click', function () { send('n'); });
 function undoTap() { state.saveAt = Date.now(); send('u'); }   // (#13: coming down, the bridge saves on an undo)

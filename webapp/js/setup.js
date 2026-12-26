@@ -20,6 +20,8 @@ function renderSetupIntro(show) {
   setHidden('suPart3', !!state.s && !state.v32);   // (a bridge without a down pass)
   txt('suUpText', pressPreferred() ? 'Gear 1 to 24. One tap at each.' : 'Gear 1 to 24. Hold each until it saves.');
   setHidden('suNotNow', again);
+  var rec = flowRecord();   // (a calibrated bridge whose calibration couldn't be read: the hub has this row otherwise)
+  setHidden('suCarryOn', !(connected && !again && state.v33 && state.s && state.s.flags.V && rec && rec.downDone === false));
   setHidden('suBackHome', !(again && !!(state.s && state.s.flags.V)));   // (#104: also before the hub's re-read)
 }
 // "Calibrate again": the bridge is where it was and has a calibration from there, so its spot needn't be
@@ -68,7 +70,9 @@ function shortDate(iso) {
   return d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()];
 }
 // The hub's status block and "Make it better" rows (on the "Your calibration" list)
-function renderSetupHub(q, bad, unsure, fixable, noDown) {
+function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
+  // coming down: not done, or stopped part of the way (the lowest gear it got to; it goes on from the next one)
+  var low = downs.length ? Math.min.apply(null, downs) - 1 : 0, partDown = isV33() && !state.learnFailed && low > 1;
   var word = setupLevel(bad, unsure, noDown);
   // (#113: one stable line that says what the icon says)
   var when = bad ? bad + ' gear' + (bad === 1 ? ' needs' : 's need') + ' another look'
@@ -76,16 +80,17 @@ function renderSetupHub(q, bad, unsure, fixable, noDown) {
   var html = '<span class="su-ico ' + (bad ? 'warn' : 'ok') + '" aria-hidden="true">' + (bad
       ? '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 5 V11 M10 14.5 V15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'
       : '<svg width="20" height="20" viewBox="0 0 20 20"><path d="M4 10.5 L8 14.5 L16 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>') +
-    '</span><span><span class="su-word">' + esc(word) + '</span><span class="su-when">' + esc((noDown ? 'Going up' : 'Up and down') + ' · ' + when) + '</span></span>';
+    '</span><span><span class="su-word">' + esc(word) + '</span><span class="su-when">' + esc((noDown ? 'Going up' : partDown ? 'Up, and down to gear ' + low : 'Up and down') + ' · ' + when) + '</span></span>';
   if ($('glStatus').innerHTML !== html) $('glStatus').innerHTML = html;
   var redoList = [];
   for (var g = 1; g <= GEARS; g++) if (q[g].level && q[g].edges.some(function (e) { return !(state.keptEdges || {})[e.pass + e.point]; })) redoList.push(g);
   var rows = [];
+  if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
+  else if (partDown) rows.push({ act: 'down', dot: 'accent', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
   if (fixable) {
     var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';
     rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Redo ' + names, s: 'About ' + Math.max(1, fixable) + ' min' });
   }
-  if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
   rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
   rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
   rows.push({ act: 'moved', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });

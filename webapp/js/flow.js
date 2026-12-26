@@ -137,20 +137,6 @@ function renderFlow(active, placing, saved) {
   $('upContinue').disabled = state.conn !== 'connected' || cpWait;
   var cpText = cpWait ? 'Waiting for the bridge…' : 'Continue down';
   if ($('upContinue').textContent !== cpText) $('upContinue').textContent = cpText;
-  // resume offers on the start screen
-  // (only while the bridge says it is calibrated: not for a new, erased or different bridge)
-  var rec = flowRecord(), show = !active && !placing && !saved && state.v33 && state.conn === 'connected' && !!rec &&
-    !!(state.s && state.s.flags.V) &&
-    (!rec.downDone || !rec.checkDone) && !(state.check && (state.check.phase === 'run' || state.check.flow)) && !state.gearList && !homeListShown() && !state.homeWalk && !state.improving;   // (#58: Start a new calibration hides it)
-  setHidden('calResume', !show);
-  if (show) {
-    setHidden('resumeDown', !!rec.downDone);
-    setHidden('resumeCheck', !!rec.checkDone);
-    var txt = 'Your last calibration (' + fmtDate(rec.at) + ') is saved and ready to ride.' +
-      (!rec.downDone ? ' Coming back down through the gears makes each gear switch where the console does.' : '') +
-      (!rec.checkDone ? ' A short ride checks a few gears against the console.' : '');
-    if ($('resumeText').textContent !== txt) $('resumeText').textContent = txt;
-  }
 }
 
 function isIOS() {
@@ -348,8 +334,7 @@ function renderReview() {
   var checkRun = !!state.check && state.check.phase === 'run';
   if (linkBack() && state.dropS && state.dropS.cal !== 0) { setHidden('reviewCard', true); reviewKey = ''; return; }   // (#109: "paused" says it)
   if (state.redoResult && !active && !checkRun) return renderRedoResult(card);
-  var show = !active && !checkRun && items.length > 0 && !state.fixHold && !state.upSaved && !state.place &&   // [v3.3] fixes wait for the down pass
-    !(isV33() && !$('calResume').hidden);   // (#58: and while the start screen offers to pick it up)
+  var show = !active && !checkRun && items.length > 0 && !state.fixHold && !state.upSaved && !state.place;   // [v3.3] fixes wait for the down pass
   renderFixLinks();
   setHidden('reviewCard', !show);
   if (!show) { reviewKey = ''; return; }

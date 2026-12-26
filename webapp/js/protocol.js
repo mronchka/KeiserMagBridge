@@ -203,7 +203,6 @@ function onS(p) {
     if (prevPass === 'g1' || prevPass === 'g3') cue('saved');   // (the two stages with no C line)
   }
   if (s.pass === 'd' && cal !== 0 && cal !== 7 && (prevPass === 'u' || prevCal === 7)) {
-    toast('Top done. Now back down, one gear at a time');
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } catch (e) {}
   }
   if (cal === 5 && prevCal !== 5) {

@@ -235,10 +235,8 @@ function finishGearList() {
 // nothing else on the Calibrate screen). The page reads the calibration back quietly when it hasn't got it.
 function homeListDue() {
   var s = state.s;
-  var rec = flowRecord();
   return state.v33 && state.conn === 'connected' && !!s && s.cal === 0 && !!s.flags.V && !state.place && !state.upSaved &&
-    !state.check && !reviewItems().length && !state.gearList && !state.homeWalk && !state.improving && !state.edit &&
-    !(rec && rec.downDone === false);
+    !state.check && !reviewItems().length && !state.gearList && !state.homeWalk && !state.improving && !state.edit;
 }
 // (#22: only once read on this link, or calibrated on it)
 function homeListShown() {
@@ -320,5 +318,5 @@ function renderGearList() {
   setHidden('glStatus', !gl.home);
   setHidden('glMore', !gl.home);
   setHidden('glBtns', !!gl.home);
-  if (gl.home) renderSetupHub(q, bad, unsure, fixable, noDown);
+  if (gl.home) renderSetupHub(q, bad, unsure, fixable, noDown, downs);
 }
