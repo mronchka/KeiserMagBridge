@@ -72,7 +72,8 @@ $('resumeNew').addEventListener('click', calibrateAgain);   // #58: the walkthro
 $('resumeCheck').addEventListener('click', function () { state.checkDone = false; startGearCheck(); });
 $('staleReload').addEventListener('click', function () { location.reload(); });
 $('btnCapture').addEventListener('click', function () { send('n'); });
-$('btnUndo').addEventListener('click', function () { send('u'); });
+function undoTap() { state.saveAt = Date.now(); send('u'); }   // (#13: coming down, the bridge saves on an undo)
+$('btnUndo').addEventListener('click', undoTap);
 $('btnRedo').addEventListener('click', function () { send('u'); });   // [v3.1] cal=5: redo the questioned point
 $('btnKeep').addEventListener('click', function () { send('n'); });   // [v3.1] cal=5: capture anyway
 $('btnConfirm').addEventListener('click', function () {
@@ -133,7 +134,7 @@ $('topX').addEventListener('click', function () {
   else if (state.check && state.check.phase === 'offer') $('rckSkip').click();
   else if (state.gearList) finishGearList();
 });
-$('topUndo').addEventListener('click', function () { if (!$('btnUndo').disabled) send('u'); });
+$('topUndo').addEventListener('click', function () { if (!$('btnUndo').disabled) undoTap(); });
 
 $('resultCard').addEventListener('click', function (ev) {
   var t = ev.target;

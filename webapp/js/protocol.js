@@ -826,6 +826,7 @@ function onU(p) {
   state.stuck = null;
   state.behind = null;
   state.stallSince = 0;
+  if (down) state.saveAt = Date.now();   // (#13)
   if (state.w) state.w.resolved = true;
   // Down pass: point step+1 is being measured again, so only the points above it remain.
   if (down) state.downPoints = state.downPoints.filter(function (q) { return q.point > step + 1; });

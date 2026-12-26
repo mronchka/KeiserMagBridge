@@ -6,7 +6,12 @@
 // While calibrating: has the bridge been quiet long enough to say so? Right after a capture or a save
 // it writes its flash (1.7-2.6 s, up to about 5 s seen) and sends no status lines, so that wait is longer.
 function bridgeQuiet() {
-  var saving = Math.max(state.capturedAt || 0, state.lastKAt || 0) >= state.sAt - 1500;
+  // (state.saveAt: Undo or a go-back coming down also rewrites the saved points)
+  var saving = Math.max(state.capturedAt || 0, state.lastKAt || 0, state.saveAt || 0) >= state.sAt - 1500;
+  // #13: the C line often arrives only after the silence, so a point about to be saved counts too:
+  // the last status had 2 agreeing turns (the check turn is next)
+  var s = state.s;
+  if (s && s.cal !== 0 && !s.paused && s.stab >= 67) saving = true;
   return Date.now() - state.sAt > (saving ? SAVE_WAIT_MS : WAIT_NOTE_MS);
 }
 
