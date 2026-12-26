@@ -152,6 +152,20 @@ function renderCal() {
   var xl = document.querySelector('#topX .lbl'), xt = !$('topX').classList.contains('armed') ? 'Finish' : fin2 ? 'Tap again to finish' : 'Tap again to stop';
   if (xl && (fin2 || xt !== 'Finish') && xl.textContent !== xt) xl.textContent = xt;
   $('topX').setAttribute('aria-label', fin2 ? 'Finish here: the gears measured so far are kept' : active ? 'Cancel calibration' : placing ? 'Back' : saved ? 'Later' : checkDone ? 'Close' : checkOffer || gearsShown ? 'Finish and ride' : 'Stop the gear check');
+  if (!active && betweenGears()) {   // [v3.5] between two gears of an Improve pass: the circle stays, no card
+    var doneG = (state.improving.done || []).slice(-1)[0], nextG = itemGear(reviewItems().filter(function (it) { return itemGear(it) !== doneG; })[0] || reviewItems()[0]);
+    var last = doneG === nextG;
+    setHidden('calActive', false); setHidden('calIdle', true); setHidden('stage', false); setHidden('calSay', false);
+    setHidden('calCheck', true); setHidden('behindHint', true); setHidden('stopNote', true); setHidden('confirmBtns', true); setHidden('btnCapture', true); setHidden('cadG', true);
+    setHidden('discNum', true); setHidden('discTurns', true); setHidden('discCrank', !!doneG); setHidden('discCheck', !doneG);
+    setHidden('ringTrack', true); setHidden('ringFill', true);
+    $('disc').className = 'disc' + (doneG ? ' green' : ' learn'); state.discTap = false;
+    $('calHead').textContent = doneG ? 'Gear ' + doneG + ' saved' : 'Redo gear ' + nextG;
+    $('calSub').textContent = !doneG ? 'Start pedalling' : last ? 'Checking all the gears' : 'Next: gear ' + nextG;
+    setHidden('calCount', true); setHidden('topUndo', true);
+    state.calFocus = true; applyCalFocus();
+    return;
+  }
   if (!active) { setHidden('topUndo', true); if (cancelArmedUntil) disarmCancel(); return; }
 
   buildCalDots();
@@ -494,7 +508,7 @@ function renderCal() {
   $('btnRelearn').disabled = !connected;
   $('calActive').classList.toggle('checking', checking);
   setHidden('btnCapture', noPoint || checking || pressOn);   // [v3.4] the circle is the button
-  setHidden('btnUndo', noPoint || checking || redoing);
+  setHidden('btnUndo', noPoint || checking || (redoing && !gStage));   // ([v3.5] a gear redo goes back one stage)
   // Auto-capture on: a small secondary "Capture now", usable once 2 of 3 turns agree
   // (or the hold timer is two-thirds done). Off: the big CAPTURE button.
   var cap = $('btnCapture');
@@ -504,7 +518,8 @@ function renderCal() {
   cap.disabled = !connected || s.cal !== 1 || (auto && stab < 67) || stopped || mustPass;
   // Undo: at the first down point it goes back to up point 24 (the board allows it).
   // Not at the first point of a down pass resumed with #D (the board doesn't go back into the up pass there).
-  $('btnUndo').disabled = !connected || s.cal !== 1 || (!s.flags.I && ((!down && step === 0) || (down && step === state.downResumeStep)));
+  $('btnUndo').disabled = !connected || s.cal !== 1 || (gStage > 0 && !s.flags.I && gStage === gearStages(pGear)[0]) ||
+    (!gStage && (!s.flags.I && ((!down && step === 0) || (down && step === state.downResumeStep))));
   var undoText = pressOn && s.flags.I ? 'UNDO TAP' : 'UNDO';   // [v3.4] u while measuring: the tap is cancelled, the point stays
   if ($('btnUndo').textContent !== undoText) $('btnUndo').textContent = undoText;
   var topUndoText = pressOn && s.flags.I ? 'Undo tap' : 'Undo';
@@ -589,7 +604,7 @@ function gearStageWords(k, g) {
   return k === 1 ? { head: 'Down into gear ' + (g - 1), sub: 'Then tap the circle', lbl: 'DOWN TO', num: g - 1, tap: 'Tap when there' }
     : k === 2 ? { head: 'Up to gear ' + g, sub: 'Tap where the console first shows ' + g, lbl: 'UP TO', num: g, tap: 'Tap to save' }
     : k === 3 ? { head: 'Up into gear ' + (g + 1), sub: 'Then tap the circle', lbl: 'UP TO', num: g + 1, tap: 'Tap when there' }
-    : { head: 'Back down to gear ' + g, sub: 'Tap where the console first shows ' + g + ' again', lbl: 'BACK TO', num: g, tap: 'Tap to save' };
+    : { head: 'Slowly back to gear ' + g, sub: 'Tap where the console first shows ' + g + ' again', lbl: 'BACK TO', num: g, tap: 'Tap to save' };
 }
 // the stages a gear redo has: gear 1 only 3-4, gears 23 and 24 only 1-2
 function gearStages(g) { return g <= 1 ? [3, 4] : g >= TOTAL_POINTS - 2 ? [1, 2] : [1, 2, 3, 4]; }

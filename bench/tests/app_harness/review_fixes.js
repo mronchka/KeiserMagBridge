@@ -517,7 +517,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await f2(S({}));
     const q2 = app2.win.gearQuality();
     check('#12 ...and opens on Setup\'s hub (its gears, "Make it better"), not the welcome', !app2.$('gearList').hidden && app2.$('setupIntro').hidden &&
-      app2.$('glTitle').textContent === 'Setup' && !app2.$('glMore').hidden && /Redo gear/.test(app2.$('glMore').innerHTML) && /Start over/.test(app2.$('glMore').innerHTML),
+      app2.$('glTitle').textContent === 'Setup' && !app2.$('glMore').hidden && /Improve \d+ gears|Improve gear/.test(app2.$('glMore').innerHTML) && /Start over/.test(app2.$('glMore').innerHTML),
       app2.$('glTitle').textContent);
     check('#12 ...with the red flag, the narrow gear, and the hold-still tries restored from the saved file', q2[15].level === 2 && q2[9].level === 1 && q2[5].level === 1,
       [5, 9, 15].map((g) => g + ':' + q2[g].level).join(' '));

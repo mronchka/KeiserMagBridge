@@ -103,7 +103,13 @@ function onZ(p) {
 // ===================================================================
 function renderFlow(active, placing, saved) {
   var f = flowNow();
-  setHidden('crumbs', !f);
+  var btw = !f && betweenGears();   // (between two gears of an Improve pass the title stays, so nothing moves)
+  setHidden('crumbs', !f && !btw);
+  if (btw) {
+    var bt = '<b>Improve · ' + (state.improving.done || []).length + ' of ' + state.improving.gears + ' done</b>';
+    setHidden('crumbSegs', true); setHidden('crumbL', true);
+    if ($('crumbT').innerHTML !== bt) $('crumbT').innerHTML = bt;
+  }
   if (f) {
     var rs = state.s && state.s.cal !== 0 && redoPass(state.s.pass);
     var rg = rs ? (state.s.pass === 'rd' ? state.s.step : state.s.step + 1) : 0;
@@ -288,6 +294,9 @@ function fixNext() {
   if (state.review.source === 'improve') state.redoBefore = { gear: itemGear(it), level: gearQuality()[itemGear(it)].level };
   if (it.action === 'guess' && fixGuess(it)) { startEdit('G', it.pass, it.point, fixGuess(it)); return; }   // (#102)
   if (state.improving && state.improving.guessOnly) { state.review.items = []; fixNext(); return; }   // (no redo after a guess)
+  var rl = state.redoLast;
+  state.chainTap = state.v35 && rl && rl.gear === itemGear(it) - 1 && Date.now() - rl.at < 15000 ? itemGear(it) : 0;
+  state.redoLast = null;
   if (state.v35) startEdit('R', 'g', itemGear(it));   // [v3.5] the whole gear, by taps
   else startEdit('R', it.pass, it.point);
 }
@@ -327,6 +336,11 @@ function redoStopped() {
   })();
 }
 
+// [v3.5] an Improve pass is under way and the bridge is saving a gear or starting the next one
+function betweenGears() {
+  return !!(state.v35 && state.improving && !state.improving.guessOnly && state.conn === 'connected' && state.s && !calRunning(state.s) &&
+    reviewItems().length && !state.fixPaused && !state.fixAfter && !state.editErr && !state.redoResult);
+}
 var reviewKey = '';
 function renderReview() {
   var card = $('reviewCard'), items = reviewItems();
@@ -335,6 +349,7 @@ function renderReview() {
   if (linkBack() && state.dropS && state.dropS.cal !== 0) { setHidden('reviewCard', true); reviewKey = ''; return; }   // (#109: "paused" says it)
   if (state.redoResult && !active && !checkRun) return renderRedoResult(card);
   var show = !active && !checkRun && items.length > 0 && !state.fixHold && !state.upSaved && !state.place;   // [v3.3] fixes wait for the down pass
+  if (betweenGears()) show = false;
   renderFixLinks();
   setHidden('reviewCard', !show);
   if (!show) { reviewKey = ''; return; }
@@ -437,8 +452,11 @@ function redoResultAct(act) {
 // On the redo screen of a flagged point: small "Use best guess instead" / "Skip" links.
 function renderFixLinks() {
   var it = fixInRedo();
-  setHidden('fixLinks', !it || !!state.fixAfter);
-  setHidden('fixGuess', !it || !fixGuess(it));   // #23: only a gear the bridge flagged has a best guess
+  // [v3.5] only Skip, and only with more gears to come (one gear: the x). The best guess is on the gear's sheet.
+  var tapRedo = !!it && !!state.s && gearPass(state.s.pass);
+  var more = !!it && reviewItems().some(function (x) { return itemGear(x) !== itemGear(it); });
+  setHidden('fixLinks', !it || !!state.fixAfter || (tapRedo && !more));
+  setHidden('fixGuess', !it || tapRedo || !fixGuess(it));   // #23: only a gear the bridge flagged has a best guess
   $('fixGuess').disabled = state.conn !== 'connected';
   $('fixSkip').disabled = state.conn !== 'connected';
 }

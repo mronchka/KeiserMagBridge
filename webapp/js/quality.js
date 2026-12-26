@@ -119,6 +119,8 @@ function improveEdges(q) {
       });
     }
   });
+  // [v3.5] by taps: up the lever in one go, not back and forth
+  if (state.v35) out.sort(function (a, b) { return itemGear(a) - itemGear(b); });
   return out;
 }
 function qualityLevels(q) { var l = {}; for (var g = 1; g <= GEARS; g++) l[g] = q[g].level; return l; }

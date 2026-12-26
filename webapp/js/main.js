@@ -255,6 +255,7 @@ document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && 
 $('gearSheet').addEventListener('click', function (ev) { if (ev.target === $('gearSheet')) closeGearSheet(); });
 $('gsRedo').addEventListener('click', sheetRedo);
 $('gsGuess').addEventListener('click', sheetGuess);
+$('gsKeep').addEventListener('click', sheetKeep);
 $('gsCheck').addEventListener('click', sheetCheck);
 $('glImprove').addEventListener('click', function () {
   var gl = state.gearList || (homeListShown() ? { sel: state.homeSel || 0 } : null);

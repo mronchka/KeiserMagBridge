@@ -51,7 +51,7 @@ function check(name, ok, detail) {
     app.win.showView('cal'); M3.render();
     await until(() => !$('gearList').hidden && st.homeRead, 15);
     check('returning: Setup\'s hub with a status, the gears and "Make it better"', $('glTitle').textContent === 'Setup' && !$('glStatus').hidden &&
-      /Tuned|Ready to ride|Dialled in/.test($('glStatus').textContent) && /Redo gears? 20/.test($('glMore').textContent) && /Start over/.test($('glMore').textContent),
+      /Tuned|Ready to ride|Dialled in/.test($('glStatus').textContent) && /Improve gears? 20/.test($('glMore').textContent) && /Start over/.test($('glMore').textContent),
       $('glStatus').textContent + ' / ' + $('glMore').textContent);
     // tap gear 20 (flagged by the simulated check, with a best guess)
     app.win.openGearSheet(20);

@@ -176,7 +176,7 @@ function renderGearSheet() {
   var flagsG = (state.lastFlags || []).filter(function (f) { return itemGear(f) === g && fin(f.gx); });
   var canRedo = gearRedoEdges(g).length > 0;
   var live = connected && (!!state.homeRead || !!state.gearList);   // (#103: not on a remembered copy)
-  var key = JSON.stringify([g, story.level, story.verdict, flagsG.length, live, canRedo, $('rulerViz').clientWidth, story.guessed]);
+  var key = JSON.stringify([g, story.level, story.verdict, flagsG.length, live, canRedo, $('rulerViz').clientWidth, story.guessed, (state.redoCount || {})[g] || 0, JSON.stringify(state.keptEdges || {})]);
   if (key === sheetKey) return;
   sheetKey = key;
   $('gsTitle').textContent = 'Gear ' + g;
@@ -188,7 +188,15 @@ function renderGearSheet() {
   // Redo: the main button when the gear is flagged; the best guess when the bridge has one; a check ride
   var redo = $('gsRedo'), guess = $('gsGuess'), check = $('gsCheck');
   redo.textContent = story.unread ? 'Read it again' : 'Redo gear ' + g;
-  redo.className = 'btn ' + (story.level && !story.guessed ? 'primary' : 'secondary') + ' wide';
+  // redone twice and still flagged: another try is unlikely to change it. The best guess, or keeping it, comes first
+  var tired = !!story.level && !story.guessed && !story.unread && ((state.redoCount || {})[g] || 0) >= 2;
+  var es = gearQuality()[g].edges, keptAll = es.length > 0 && es.every(function (e) { return (state.keptEdges || {})[e.pass + e.point]; });
+  if (tired) $('gsVerdict').textContent = story.verdict + ' Redone twice: another try is unlikely to change it.';
+  if (keptAll) $('gsVerdict').textContent = story.verdict + ' You chose to keep it as it is.';
+  setHidden('gsKeep', !tired || keptAll || !es.length);
+  $('gsKeep').className = 'btn wide ' + (flagsG.length ? 'secondary' : 'primary');
+  guess.className = 'btn ' + (tired && flagsG.length ? 'primary' : 'secondary');
+  redo.className = 'btn ' + (story.level && !story.guessed && !tired && !keptAll ? 'primary' : 'secondary') + ' wide';
   check.className = 'btn ' + (story.guessed ? 'primary' : 'secondary');   // (#111: a guess is checked on a ride)
   setHidden('gsNote', live);   // (#109: why the buttons are off)
   setHidden('gsRedo', !canRedo && !story.unread);
@@ -216,6 +224,13 @@ function sheetGuess() {
     return { pass: x.pass, point: x.point, reason: x.reason, gx: x.gx, gy: x.gy, gz: x.gz, gear: g, action: 'guess' };
   }), source: 'improve' };
   fixAction('guess');
+  render();
+}
+// Keep it as it is: Improve stops offering it
+function sheetKeep() {
+  var g = state.sheetGear;
+  gearQuality()[g].edges.forEach(keepAsIs);
+  closeGearSheet();
   render();
 }
 function sheetCheck() {

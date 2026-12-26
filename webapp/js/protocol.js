@@ -198,6 +198,13 @@ function onS(p) {
     !(state.v33 && s.flow !== 4 && s.flow !== 5);   // [v3.3] only on the gear steps
   if (!stallable) { state.stallSince = 0; state.stallKey = ''; }
   else if (!state.stallSince || state.stallKey !== s.pass + s.step) { state.stallSince = state.sAt; state.stallKey = s.pass + s.step; }
+  // [v3.5] the next gear up: the lever is already in its first spot, so the page taps for the rider
+  // (the bridge still checks that it is there; if not, the circle asks as usual)
+  if (s.pass === 'g1' && cal === 1 && !flags.I && state.chainTap === s.step + 1) {
+    state.chainTap = 0; state.chainKey = s.pass + s.step;
+    state.pressSentAt = Date.now(); state.pressKey = state.chainKey;
+    send('n');
+  } else if (state.chainKey && state.chainKey !== s.pass + s.step) state.chainKey = '';
   if (gearPass(s.pass) && gearPass(prevPass) && s.pass > prevPass) {   // [v3.5] on to the next stage: "Got it"
     state.gearStageAt = Date.now();
     if (prevPass === 'g1' || prevPass === 'g3') cue('saved');   // (the two stages with no C line)
@@ -639,7 +646,9 @@ function onF(p) {
       // #11 improve pass: the gear just redone leaves the queue (it comes back if the bridge still flags it)
       var rest = improveQueue.filter(function (it) { return fixKey(it) !== state.improveLast && 'g' + itemGear(it) !== state.improveLast; });
       var picked = state.improving && state.improving.picked;   // #90: a gear the rider picked: only that gear
-      flagged.forEach(function (it) {
+      // [v3.5] by taps: exactly the gears the rider was told, once each. A neighbour the check flags on the way
+      // isn't pulled in (that never ends); the list at the end shows it.
+      if (!state.v35) flagged.forEach(function (it) {
         if ((state.keptEdges || {})[fixKey(it)]) return;   // #53: kept as it is
         if (picked && itemGear(it) !== picked) return;
         if (state.improving && state.improving.guessOnly) return;   // (#102: a guess pass doesn't turn into a redo)
@@ -651,7 +660,8 @@ function onF(p) {
       if (rb && state.improveSaved) {
         // what the redo did: the rider sees it and picks what's next
         var gq = gearQuality()[rb.gear];
-        if (gq.level === 0) {   // good now: say so, and carry on
+        if (state.v35) fixNext();   // (the circle says it's saved; the list or the gear's own sheet says how it looks)
+        else if (gq.level === 0) {   // good now: say so, and carry on
           toast('Gear ' + rb.gear + ' looks good now ✓');
           fixNext();
         } else {   // still not right: the rider decides (try again, the best guess, or keep it)
@@ -738,7 +748,7 @@ function onE(p) {
     if (ed) {
       clearTimeout(ed.timer);
       ed.okd = true;   // K follows
-      if (ed.kind === 'R') { state.redoStash = null; state.improveSaved = state.improveLast; gearPendingApply(); if (state.improving) state.improving.savedAny = true; }   // (#74: saved, even if its K is lost)
+      if (ed.kind === 'R') { state.redoStash = null; state.improveSaved = state.improveLast; gearPendingApply(); if (state.improving) { state.improving.savedAny = true; noteRedo(ed); } }   // (#74: saved, even if its K is lost)
       if (ed.kind === 'G') (state.guessed = state.guessed || {})[ed.pass === 'd' ? ed.point - 1 : ed.point] = true;   // (#111)
       // A guess isn't sent back as a C line: apply it here so the saved copy matches the bridge.
       if (ed.kind === 'G' && ed.g && fin(ed.g.x)) {
@@ -770,6 +780,16 @@ function onE(p) {
   return true;
 }
 
+// A gear redone in this Improve pass: how often (the sheet stops recommending it after two), and where the
+// lever was left (coming back down into that gear: the first spot of the gear above)
+function noteRedo(ed) {
+  if (ed.pass !== 'g') return;
+  var g = ed.point;
+  (state.redoCount = state.redoCount || {})[g] = (state.redoCount[g] || 0) + 1;
+  state.improving.done = (state.improving.done || []).concat(g);
+  state.redoLast = g + 1 <= TOTAL_POINTS - 2 ? { gear: g, at: Date.now() } : null;
+}
+
 // A,<reason>
 function onA(p) {
   var reason = p.slice(1).join(',').trim();
@@ -781,6 +801,10 @@ function onA(p) {
     logLine('Redo cancelled: ' + (reason || 'no reason given') + '. The saved calibration is unchanged.', 'sys');
     redoNotSaved();
     if (state.fixAfter) redoStopped();
+    else if (state.v35 && state.improving) {   // (x: out of the whole pass, back to the gears; what was redone stays)
+      state.review = null; state.fixPaused = false;
+      openGearList();
+    }
     else { toast('Redo cancelled'); if (reviewItems().length) state.fixPaused = true; }
     renderReview();
     render();
@@ -915,6 +939,7 @@ function onN(p) {
   if (r === 'notmoved' && pressOn) {
     // [v3.4] measured where the last gear was saved: say so next to the circle (a second tap saves it anyway)
     state.pressSentAt = 0;
+    if (state.chainKey && state.chainKey === s0.pass + s0.step) { state.chainKey = ''; render(); return true; }   // (the page's own tap: no fuss, the circle asks for it)
     state.pressRefused = { key: s0.pass + s0.step, at: Date.now() };
     try { if (navigator.vibrate) navigator.vibrate([80, 60, 80]); } catch (e) {}
     cue('refused');
@@ -968,6 +993,7 @@ function onCalStarted() {
   state.result = null; state.resultHidden = false; state.noAutoCheck = false; state.stopSent = false;
   state.downResumePending = false; state.qRetried = false; state.awaitK = false; state.lastFlags = [];
   state.pointStats = {}; state.gearList = null; state.improving = null; state.homeWalk = false; state.homeSel = 0;
+  state.redoCount = {}; state.redoLast = null; state.chainTap = 0; state.chainKey = '';
   state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.homeShownBefore = false;
   state.homeRead = false; state.homeRecordId = null; state.homeAsked = false; state.homeTries = 0;   // #46
   forgetCalRecord();
@@ -1072,7 +1098,8 @@ function adoptStoredCal(q, ours) {   // ours: the page's own readback of this ru
   }
   if (changed && (other || !had)) {
     // another calibration than the page knew (or the first one it reads): nothing carried over from before
-    state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.lastFlags = [];
+    state.redoCount = {}; state.redoLast = null; state.chainTap = 0; state.chainKey = '';
+  state.checkMisses = {}; state.keptEdges = {}; state.improvedGears = null; state.lastFlags = [];
   }
   if (other) {
     state.guessed = {};

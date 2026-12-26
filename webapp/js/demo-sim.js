@@ -408,6 +408,7 @@ function Simulator(startCalibrated) {
   }
 
   // [v3.5] a gear redo's stage is done: on to the next, or save both points
+  var lastGearRedo = 0;
   function gearStageDone() {
     var g = step + 1, gs = gStage();
     pressArmed = false; pressEarly = false; pressRefused = false;
@@ -420,6 +421,7 @@ function Simulator(startCalibrated) {
       downPts[g + 1] = downXYZ(g + 1); resolved['d' + (g + 1)] = true;
       out('C,down,' + (g + 1) + ',' + xyzStr(downPts[g + 1], 0.05));
       out('E,ok,saved');
+      lastGearRedo = g;   // (the simulated rider is back in this gear: the first spot of the gear above)
       saveAll('Gear ' + g + ' redone and saved.');
       return;
     }
@@ -534,7 +536,7 @@ function Simulator(startCalibrated) {
       if (!(point >= 1 && point <= 24)) { out('E,fail,no such gear'); return; }
       if (cal !== 0) { out('E,fail,busy calibrating'); return; }
       if (!calValid) { out('E,fail,needs a saved calibration made while pedalling'); return; }
-      passName = point <= 1 ? 'g3' : 'g1'; step = point - 1; cal = 1; stab = 0; agree = 0; phase = 'move'; phaseT = 0;
+      passName = point <= 1 ? 'g3' : 'g1'; step = point - 1; cal = 1; stab = 0; agree = 0; phase = lastGearRedo === point - 1 ? 'settle' : 'move'; phaseT = 0; lastGearRedo = 0;
       mflag = false; wSent = 0; pressArmed = false; pressRefused = false; flowStep = 6;
       out('E,ok,redo');
       out(point <= 1 ? 'Redo gear 1: shift up into gear 2, then press.' : 'Redo gear ' + point + ': shift down into gear ' + (point - 1) + ', then press.');

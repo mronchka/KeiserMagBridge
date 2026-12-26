@@ -89,7 +89,7 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
   else if (partDown) rows.push({ act: 'down', dot: 'accent', t: 'Carry on down from gear ' + (low - 1), s: 'About ' + Math.max(1, Math.round(low / 5)) + ' min' });
   if (fixable) {
     var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';
-    rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Redo ' + names, s: 'About ' + Math.max(1, fixable) + ' min' });
+    rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Improve ' + names, s: (state.v35 ? fixable * 4 + ' taps · about ' : 'About ') + Math.max(1, Math.round(fixable * .6)) + ' min' });
   }
   rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
   rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
