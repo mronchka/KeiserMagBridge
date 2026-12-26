@@ -1,6 +1,11 @@
 """Run every board-capable scenario through the real board (tier D), one after another.
 
-Usage: py -3 bench/tests/hil_board_all.py COM3 [--speed 3]
+Usage: py -3 bench/tests/hil_board_all.py COM3 [--speed 3] [--quick]
+
+--quick: only P1_press and G1_gear_redo (about 4.5 minutes at speed 3; all of them take over 20).
+Run host_board.py first: it checks the same scenarios with the sketch's own code on the PC in seconds, so
+the board run only has to show that the real hardware behaves the same.
+v3.6: the board's own calibration is backed up first ('#B,save') and put back at the end ('#B,load').
 
 Every scenario starts from an erased board in auto-capture mode ('x', '#E', '#A,auto'). A scenario with an initial calibration
 (the v3.2b log) runs from an erased board too, model and board alike: '#P' can't set point 25 or
@@ -32,7 +37,7 @@ def talk(lines, wait=1.5):
     out = []
     for ln in lines:
         s.write(ln.encode())
-        time.sleep(wait if ln.startswith("#W") else 0.15)
+        time.sleep(wait if ln.startswith("#B") else 0.15)
         out += s.read(20000).decode(errors="replace").splitlines()
     time.sleep(0.5)
     out += s.read(20000).decode(errors="replace").splitlines()
@@ -40,8 +45,22 @@ def talk(lines, wait=1.5):
     return [l for l in out if l.startswith(("E,", "A,", "K,"))]
 
 
+NAMES = ("B1.json", "B5.json", "B12.json", "P1_press.json", "P5_press_refused.json", "G1_gear_redo.json", "v32b.json.gz")
+if "--quick" in sys.argv:
+    NAMES = ("P1_press.json", "G1_gear_redo.json")
+
+
+def backup(what):
+    """'#B,save' / '#B,load'; the flash write can take a few seconds."""
+    got = [l for l in talk(["x", "#B,%s\n" % what], wait=8.0) if "backup" in l]
+    print("calibration", what + ":", got or "no answer")
+    return any(l.startswith("E,ok,backup") for l in got)
+
+
+if not backup("save"):
+    sys.exit("the board didn't confirm the backup of its calibration (firmware before v3.6?): nothing was erased")
 results = []
-for name in ("B1.json", "B5.json", "B12.json", "P1_press.json", "P5_press_refused.json", "G1_gear_redo.json", "v32b.json.gz"):
+for name in NAMES:
     path = os.path.join(HERE, "scenarios", name)
     sc = H.load_scenario(path)
     if sc.get("initial_cal") is not None:
@@ -64,5 +83,6 @@ for name in ("B1.json", "B5.json", "B12.json", "P1_press.json", "P5_press_refuse
         print("\n".join(r.stdout.splitlines()[-30:]))
     talk(["x"])
 
+backup("load")
 print("\nRESULT:", sum(1 for _, ok, _, _ in results if ok), "of", len(results), "scenarios match on the board")
 sys.exit(0 if all(ok for _, ok, _, _ in results) else 1)

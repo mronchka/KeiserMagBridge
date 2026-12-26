@@ -13,7 +13,7 @@ Each case starts from a fresh press-mode calibration of the simulated bike, then
   G4  'x' half way: A line, the stored calibration unchanged
   G5  'u': cancels a tap being measured; between stages goes back one (U line), then the redo still finishes
   G6  auto-capture mode: a gear redo still waits for the taps
-  G7  '#V' -> E,ok,v3.5; '#H,0' / '#H,1' -> E,ok,text,off / on; '#R,g,25' refused
+  G7  '#V' -> E,ok,v3.6; '#H,0' / '#H,1' -> E,ok,text,off / on; '#R,g,25' refused
 Exit code 1 if a check fails.
 """
 import os
@@ -259,7 +259,7 @@ API.line(f, "V")
 API.line(f, "H,0")
 API.line(f, "H,1")
 o = [l for _, l in f.out]
-ck.check("E,ok,v3.5" in o and "E,ok,text,off" in o and "E,ok,text,on" in o, f"G7 '#V' -> v3.5, '#H' off / on ({o[-3:]})")
+ck.check("E,ok,v3.6" in o and "E,ok,text,off" in o and "E,ok,text,on" in o, f"G7 '#V' -> v3.6, '#H' off / on ({o[-3:]})")
 f, sim = calibrated()
 API.line(f, "R,g,25")
 ck.check(f.out[-1][1] == "E,fail,no such gear" and f.gearRedo == 0, f"G7 '#R,g,25' refused ({f.out[-1][1]})")

@@ -492,9 +492,9 @@ print(f"   down point 15 taken 3 uT early: {flags} (about 2 uT along the path is
 check(('d', 15) in flags and len(flags) <= 2, "a down point taken early is flagged (and not its good neighbours)")
 # an up point knocked sideways (off the path), spacing unchanged
 side = [list(x) for x in base["pts"]]
-side[9] = [side[9][k] + 2.5 * PERP[k] for k in range(3)]
+side[9] = [side[9][k] + 6.0 * PERP[k] for k in range(3)]
 flags, _ = checked(pts=side)
-print(f"   up point 10 knocked 2.5 uT sideways: {flags}")
+print(f"   up point 10 knocked 6 uT sideways (v3.6: with a down pass the limit is 4-5 uT): {flags}")
 check(('u', 10) in flags, "an up point off the path is flagged even though its spacing is fine")
 # up only, a mildly early point: invisible without the previous calibration...
 # v3.3: the prior limit is max(4 noise, 0.5 x the local step) (V3_3_PLAN 2.2): 2.5 uT at this point, so 3.5 uT early

@@ -388,6 +388,30 @@ Expectation changes, all because of intended v3.3 behaviour:
 - **`hil_replay.py --all --model-only`:** all 5 scenarios match (the model directly vs through `#I`/`#S`).
 - **C2 on the v3.2b calibration:** flags 15, 17 and 19 (the test now accepts 15 plus at most 2 more).
 
+## v3.6 (2026-12-26, compiled, NOT uploaded; v3.5 is on the board)
+
+Specification: `bench/PROTOCOL.md`, "v3.6 additions". The previous firmware is in `bench/backups/KeiserMagBridge_v3_5.as-flashed.2026-10-25.ino`.
+
+**Why:** the middle gears stayed red after the down pass, and redoing one gear turned others red. The v3.5 check compared each gear's up/down gap with the six nearest ones, and the path used every pair as measured, so one misread edge moved its neighbours' verdicts. In the three real calibrations the same edge reads 2.4 µT apart from day to day going up and 1.5 µT coming down, with gears about 4 µT wide.
+
+**Simulated with those real errors** (200 calibrations, the sketch's own logic):
+
+| | v3.5 | v3.6 |
+|---|---|---|
+| Gears really off (by over half a gear) | 6.6 | 2.4 |
+| Gears flagged | 3.8 | 0.4 |
+| Bridge shows the console's gear | 83 % | 87 % |
+| Watts error, 9 out of 10 within | 5.2 % | 3.5 % |
+| Another gear turned red, per 100 redos | 54 | 6 |
+
+The last row is `test_v36.py` A3. On the two real calibrations with a down pass, v3.6 flags point 15 (10-16) and nothing (10-17); v3.5 flagged 3 and 5.
+
+**The sketch on the PC:** `host_board.py` compiles the sketch's own code with g++ and runs the board scenarios against `fw_model`. All 8 scenarios match line for line in about 9 s (20 minutes or more on the board).
+
+**Not tested without the board:** whether the radio's memory fits the bigger packets (if not, it starts with the old size; `p` says which), real flash timing, and the wireless update.
+
+**Compile:** 230 kB flash (28 %), 163 kB RAM (68 %).
+
 ## Next session
 
 1. Mount the board in its 3D-printed case at a new spot, on the flywheel side of the resistance unit and away from the drive pulley's magnet path. Use the paperclip trick to find the magnet.

@@ -131,8 +131,8 @@ else:
     cal6["noiseUT"] = 0.42
     g = fw.Firmware(cal=cal6)
     ck.check(abs(g.tol["noise"] - 0.42) < 1e-9, f"A1: a v6 calibration loads its noise ({g.tol['noise']:.2f})")
-    ck.check(all(abs(g.expStep[i] - fw.dist3(cal6["pts"][i], cal6["pts"][i - 1])) < 1e-6 for i in range(1, 24)),
-             "A1: on load the expected steps are the stored calibration's")
+    ck.check(all(abs(g.expStep[i] - fw.dist3(g.up_for_path(i), g.up_for_path(i - 1))) < 1e-6 for i in range(1, 24)),
+             "A1: on load the expected steps are the stored calibration's (v3.6: its merged edges)")
 
 
 # ====================================================================== A2

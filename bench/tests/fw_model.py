@@ -1,4 +1,4 @@
-"""Host model of KeiserMagBridge_v3_5.ino (v3.3 + press to capture + whole-gear redo by taps; sample pipeline, crank learning,
+"""Host model of KeiserMagBridge_v3_6.ino (v3.6: passes merged, readings averaged; v3.3 + press to capture + whole-gear redo by taps; sample pipeline, crank learning,
 turn detector, survey, calibration state machine, tolerances, the check,
 pause, power, Zwift packet, '#' line input, calibration file layouts).
 
@@ -240,6 +240,14 @@ def path_len(pts):
     return sum(dist3(pts[i], pts[i - 1]) for i in range(1, NUM_GEARS + 1))
 
 
+# v3.6: merging the passes and averaging readings
+GAP_WIDTH, GAP_CLIP = 3.0, 2.5
+MERGE_W_UP, MERGE_W_DOWN, MERGE_FLAG = 0.3, 0.7, 0.85
+MERGE_CROSS_UT, K_CROSS, MERGE_STEP_UT = 4.0, 8.0, 0.4
+AVG_MAX, AVG_FAR, AVG_FAR_MIN, DOWN_SAVE_EVERY = 4, 0.75, 2.5, 5
+UPDATE_ARM_MS = 20000
+
+
 def cal_defaults(cal):
     """Fields a v4/v5 calibration doesn't have get defaults (loadCalibration())."""
     z = [0.0, 0.0, 0.0]
@@ -253,6 +261,8 @@ def cal_defaults(cal):
     cal.setdefault("stepScale", path_len(pts) if pts else 0.0)
     cal.setdefault("spotId", spot_hash(pts) if pts else 0)
     cal.setdefault("version", CAL_VERSION)
+    cal.setdefault("nUp", [1] * (NUM_GEARS + 1))                      # v3.6: ptN (own file on the board)
+    cal.setdefault("nDown", [(cal["downMask"] >> i) & 1 for i in range(NUM_GEARS + 1)])
     return cal
 
 
@@ -382,6 +392,14 @@ class Firmware:
         self.gearRedo = 0                # v3.5 (#87): the gear being redone by taps (0: none)
         self.gearStage = 0               # 1 below, 2 up edge, 3 above, 4 down edge
         self.phoneText = True            # v3.5 '#H'
+        n = NUM_GEARS + 1                # v3.6
+        self.mrgOk, self.mrgGap = False, [0.0] * n
+        self.mrgUp, self.mrgDown = [[0.0] * 3 for _ in range(n)], [[0.0] * 3 for _ in range(n)]
+        self.mrgBadU, self.mrgBadD = [None] * n, [None] * n
+        self.passRef, self.passN, self.redoCounts = None, ([1] * n, [0] * n), None
+        self.redoN = ([1] * n, [0] * n)
+        self.refDown, self.refDownN, self.refDownMask, self.refGap = [[0.0] * 3 for _ in range(n)], [0] * n, 0, [0.0] * n
+        self.downDirty = self.downSaves = 0
         self.stabRef = [0.0, 0.0, 0.0]
         self.stabSince = 0
         self.stabPct = 0
@@ -732,6 +750,9 @@ class Firmware:
         if not self.pedalling() or not self.selfPeriods[0]:
             return 0.0
         p = (self.selfPeriods[0] + self.selfPeriods[1]) // 2 if self.selfPeriods[1] else self.selfPeriods[0]
+        since = u32(self.millis() - self.selfEventMs)                  # v3.6: a turn is overdue
+        if since > p + p // 4:
+            p = since
         return 60000.0 / p
 
     # ------------------------------------------------------------- calibration
@@ -777,6 +798,8 @@ class Firmware:
         self.backedPass = -1
         self.calFromBle = self.cmdSrc == "ble"
         self.prevSaved = False
+        self.refDownMask = 0
+        self.pass_ref_take()
         self.capRpm = [0] * (NUM_GEARS + 1)
         self.downRpm = [0] * (NUM_GEARS + 1)
         self.settleRing = []
@@ -930,7 +953,9 @@ class Firmware:
             self.expUp = [list(self.up_for_path(i)) for i in range(NUM_GEARS)]
             flagged = {pt - 1 for _, pt, _, _ in self.suspects}
             self.expDownMask = self.cal["downMask"] & ~sum(1 << i for i in flagged)
-            self.expDown = [list(x) for x in self.cal["down"]]
+            self.expDown = [list(x) for x in (self.mrgDown if self.mrgOk else self.cal["down"])]
+            if self.mrgOk:
+                self.expDownMask = self.cal["downMask"]
         if self.spotKind == SPOT_SAME:
             for i in range(1, NUM_GEARS):
                 self.expStep[i] = dist3(self.up_for_path(i), self.up_for_path(i - 1))
@@ -946,6 +971,7 @@ class Firmware:
     def cal_abort(self, why):
         fixing = self.calPass in (PASS_FIX_UP, PASS_FIX_DOWN)
         self.gearRedo = self.gearStage = 0
+        wasDown = self.calPass == PASS_DOWN
         self.backGate = False
         self.calState = CAL_IDLE
         self.calPass = PASS_UP
@@ -953,6 +979,9 @@ class Firmware:
         if fixing:
             self.log("A," + why)
             return
+        if wasDown and self.calValid:                                  # v3.6
+            self.down_flush()
+            self.build_path()
         self.load_crank_from_cal()
         self.derive_tolerances(from_cal=True)
         self.log("A," + why)
@@ -1038,6 +1067,7 @@ class Firmware:
                 self.cal_reject(msg, span, minStep, minStepAt)
             else:
                 self.log("E,fail," + msg)
+                self.redoCounts = None
             return False
         old = self.cal if (self.calValid and self.cal and self.cal.get("pts")) else None
         if mode == COMMIT_NEW and old and not self.prevSaved and self.spotKind == SPOT_SAME:
@@ -1047,6 +1077,16 @@ class Firmware:
             self.prev = None                                          # forgetPrev(): a new spot has no prior
         if mode == COMMIT_NEW:
             self.spotForced = False                                   # '#M' applies to this calibration only
+        nUp = nDown = None
+        if mode == COMMIT_EDIT and old:                               # v3.6: a redo brings its counts
+            if self.redoCounts:
+                nUp, nDown = self.redoN
+            else:
+                m0 = old["downMask"]
+                nUp = [1 if p[i] != old["pts"][i] else old["nUp"][i] for i in range(NUM_GEARS + 1)]
+                nDown = [1 if (mask >> i) & 1 and (not (m0 >> i) & 1 or list(down[i]) != list(old["down"][i]))
+                         else old["nDown"][i] for i in range(NUM_GEARS + 1)]
+            self.redoCounts = None
         c = self.crank
         new = dict(old) if (old and mode != COMMIT_NEW) else {}
         new.update(pts=p, down=[list(x) for x in down], downMask=mask & (((1 << NUM_GEARS) - 1) & ~1))
@@ -1063,6 +1103,10 @@ class Firmware:
             r = self.stick_ratio_from_pairs(p, down, new["downMask"])
             if r > 0:
                 new["stickRatio"] = r
+        if nUp:
+            new.update(nUp=nUp, nDown=nDown)
+        if mode == COMMIT_NEW:
+            new.update(nUp=list(self.passN[0]), nDown=list(self.passN[1]))
         cal_defaults(new)
         self.cal = new
         self.calValid = True
@@ -1080,8 +1124,73 @@ class Firmware:
         self.log("K,1,%.1f,%.2f,%d,saved" % (span, minStep, minStepAt))
         return True
 
+    # ------------------------------------------------------------- v3.6: readings add up
+    def blend_gap(self, i):                                            # blendGap()
+        return self.mrgGap[i] if self.mrgOk else self.local_step(self.cal["pts"], i)
+
+    def blend_bad(self, down, i):                                      # blendBad()
+        return self.mrgOk and bool((self.mrgBadD if down else self.mrgBadU)[i])
+
+    @staticmethod
+    def blend_point(bad, gap, old, n, b):                              # blendPoint(): (point, count)
+        if not n or bad or dist3(old, b) > max(AVG_FAR_MIN, AVG_FAR * gap):
+            return list(b), 1
+        return [(old[k] * n + b[k]) / (n + 1) for k in range(3)], min(n + 1, AVG_MAX)
+
+    def pass_ref_take(self):                                           # passRefTake()
+        self.passRef = None
+        if not (self.calValid and self.cal and self.cal.get("pts") and self.cal.get("crankOk")):
+            return
+        c = cal_defaults(self.cal)
+        self.refGap = [self.blend_gap(i) if i else 0.0 for i in range(NUM_GEARS)] + [0.0]
+        self.passRef = dict(up=[list(x) for x in c["pts"]], down=[list(x) for x in c["down"]], mask=c["downMask"],
+                            nUp=list(c["nUp"]), nDown=list(c["nDown"]),
+                            badU=[self.blend_bad(False, i) for i in range(NUM_GEARS)],
+                            badD=[self.blend_bad(True, i) for i in range(NUM_GEARS)])
+
+    def cal_blend_stored(self, up):                                    # calBlendStored()
+        self.refDownMask = 0
+        nUp, nDown = [1] * (NUM_GEARS + 1), [0] * (NUM_GEARS + 1)
+        self.passN = (nUp, nDown)
+        r = self.passRef
+        if not r or self.spotKind != SPOT_SAME or not self.crank["ok"]:
+            return 0
+        shift = [st_median([up[i][k] - r["up"][i][k] for i in range(NUM_GEARS)]) for k in range(3)]
+        for i in range(NUM_GEARS):
+            old = [r["up"][i][k] + shift[k] for k in range(3)]
+            up[i], nUp[i] = self.blend_point(r["badU"][i], self.refGap[i], old, r["nUp"][i], up[i])
+        for i in range(1, DOWN_FIRST + 1):
+            if not (r["mask"] >> i) & 1 or r["badD"][i]:
+                continue
+            self.refDown[i] = [r["down"][i][k] + shift[k] for k in range(3)]
+            self.refDownN[i] = nDown[i] = r["nDown"][i]
+            self.refDownMask |= 1 << i
+        return self.refDownMask
+
+    def down_changed(self):                                            # downChanged()
+        self.downDirty += 1
+        if self.downDirty >= DOWN_SAVE_EVERY:
+            self.down_flush()
+
+    def down_flush(self):                                              # downFlush()
+        if self.downDirty:
+            self.downDirty = 0
+            self.downSaves += 1
+
+    def down_take_back(self, i):                                       # downTakeBack()
+        c = self.cal
+        if (self.refDownMask >> i) & 1:
+            c["down"][i], c["nDown"][i] = list(self.refDown[i]), self.refDownN[i]
+        else:
+            c["downMask"] &= ~(1 << i)
+            c["nDown"][i] = 0
+        self.down_changed()
+
     def cal_finish(self):                                              # calFinish(): the up pass is complete
-        ok = self.cal_commit(self.calRaw, self.calDown, 0, COMMIT_NEW)
+        up = [list(x) for x in self.calRaw]
+        keep = self.cal_blend_stored(up)
+        ok = self.cal_commit(up, [list(x) if x else [0.0] * 3 for x in self.refDown] if keep else self.calDown,
+                             keep, COMMIT_NEW)
         if not ok:
             return
         if not self.crank["ok"]:
@@ -1102,7 +1211,7 @@ class Firmware:
         self.calState = CAL_IDLE
         self.calPass = PASS_UP
         self.paused = False
-        self.cal_commit(self.calRaw, self.calDown, self.calDownMask, COMMIT_DOWN)
+        self.cal_commit(self.cal["pts"], self.cal["down"], self.cal["downMask"], COMMIT_DOWN)   # v3.6
 
     def cal_down_begin(self, step, gate):                              # calDownBegin()
         self.settleTurns = 0
@@ -1132,6 +1241,7 @@ class Firmware:
         self.calDown = [list(x) for x in self.cal["down"]]
         self.calDownMask = self.cal["downMask"]
         self.downRpm = list(self.cal["downRpm"])
+        self.refDownMask = 0
         self.staging = False
         self.calFromBle = self.cmdSrc == "ble"
         self.spotKind = SPOT_SAME
@@ -1173,6 +1283,7 @@ class Firmware:
         self.expUp, self.expDown, self.expDownMask = None, None, 0
         self.derive_tolerances(from_cal=True)
         self.gearRedo = g
+        self.redoN = (list(self.cal["nUp"]), list(self.cal["nDown"]))
         self.log("E,ok,redo")
         self.gear_stage_set(3 if g == 1 else 1)
 
@@ -1199,10 +1310,15 @@ class Firmware:
 
     def gear_redo_store(self, b):                                     # gearRedoStore()
         g = self.gearRedo
+        up, i = self.gearStage == 2, self.calStep
+        raw = b
+        b, n = self.blend_point(self.blend_bad(not up, i), self.blend_gap(i), self.cal["pts" if up else "down"][i],
+                                self.cal["nUp" if up else "nDown"][i], b)
+        self.redoN[0 if up else 1][i] = n
         if self.gearStage == 2:
             self.calRaw[self.calStep] = list(b)
             self.log("C,%d,%.1f,%.1f,%.1f" % (self.calStep + 1, b[0], b[1], b[2]))
-            self.captures.append((self.millis(), ('ru', self.calStep), list(b)))
+            self.captures.append((self.millis(), ('ru', self.calStep), list(raw)))
             if g <= DOWN_FIRST:
                 self.beep("capture")
                 return self.gear_stage_set(3)
@@ -1210,11 +1326,12 @@ class Firmware:
             self.calDown[self.calStep] = list(b)
             self.calDownMask |= 1 << self.calStep
             self.log("C,down,%d,%.1f,%.1f,%.1f" % (self.calStep + 1, b[0], b[1], b[2]))
-            self.captures.append((self.millis(), ('rd', self.calStep), list(b)))
+            self.captures.append((self.millis(), ('rd', self.calStep), list(raw)))
         self.gearRedo = self.gearStage = 0
         self.calState = CAL_IDLE
         self.calPass = PASS_UP
         self.paused = False
+        self.redoCounts = True
         self.cal_commit(self.calRaw, self.calDown, self.calDownMask, COMMIT_EDIT)
 
     def cal_fix_store(self, b):                                       # calFixStore()
@@ -1224,6 +1341,12 @@ class Firmware:
         self.calState = CAL_IDLE
         self.calPass = PASS_UP
         self.paused = False
+        raw, i = b, self.calStep
+        b, n = self.blend_point(self.blend_bad(down, i), self.blend_gap(i), self.cal["down" if down else "pts"][i],
+                                self.cal["nDown" if down else "nUp"][i], b)
+        self.redoN = (list(self.cal["nUp"]), list(self.cal["nDown"]))
+        self.redoN[1 if down else 0][i] = n
+        self.redoCounts = True
         if down:
             self.log("C,down,%d,%.1f,%.1f,%.1f" % (self.calStep + 1, b[0], b[1], b[2]))
             self.calDown[self.calStep] = list(b)
@@ -1231,7 +1354,7 @@ class Firmware:
         else:
             self.log("C,%d,%.1f,%.1f,%.1f" % (self.calStep + 1, b[0], b[1], b[2]))
             self.calRaw[self.calStep] = list(b)
-        self.captures.append((self.millis(), ('rd' if down else 'ru', self.calStep), list(b)))
+        self.captures.append((self.millis(), ('rd' if down else 'ru', self.calStep), list(raw)))
         self.cal_commit(self.calRaw, self.calDown, self.calDownMask, COMMIT_EDIT)
 
     def cal_fix_start(self, down, point):                             # calFixStart()
@@ -1303,8 +1426,13 @@ class Firmware:
             self.captures.append((self.millis(), ('d', self.calStep), list(b)))
             self.downGate = False                                      # '#D': shifted up once, that's enough
             if self.calValid and self.cal.get("pts"):                # kept at once (power loss): saveCalibration()
-                self.cal["down"][self.calStep] = list(b)
+                i, c = self.calStep, self.cal
+                ref = (self.refDownMask >> i) & 1
+                c["down"][i], c["nDown"][i] = self.blend_point(
+                    False, self.refGap[i], self.refDown[i], self.refDownN[i] if ref else 0, b)
                 self.cal["downMask"] |= 1 << self.calStep
+                if self.calStep > 1:
+                    self.down_changed()
                 self.cal["downRpm"][self.calStep] = rpm
             self.calStep -= 1
             if self.calStep < 1:
@@ -1428,7 +1556,7 @@ class Firmware:
         if down:
             self.calDownMask &= ~(1 << bad)
             if self.calValid and self.cal.get("pts"):
-                self.cal["downMask"] &= ~(1 << bad)
+                self.down_take_back(bad)
         self.calStep = bad
         self.settleTurns = 0
         self.log("N,behind")
@@ -1705,7 +1833,7 @@ class Firmware:
                 self.calStep += 1
                 self.calDownMask &= ~(1 << self.calStep)
                 if self.calValid and self.cal.get("pts"):
-                    self.cal["downMask"] &= ~(1 << self.calStep)
+                    self.down_take_back(self.calStep)
                 self.log("U,%d,d" % self.calStep)
             elif self.downStart == DOWN_FIRST and not self.downResumed:  # back into the up pass, point 24
                 self.backUpOk = False
@@ -1771,6 +1899,7 @@ class Firmware:
         if want and not self.paused:
             self.paused = True
             self.pauseStart = now
+            self.down_flush()
             self.log("Paused: phone disconnected." if lost else "Paused: pedal to continue.")
         elif not want and self.paused:
             dt = u32(now - self.pauseStart)
@@ -1801,14 +1930,124 @@ class Firmware:
             self.inBuf["ble"]["active"] = False
 
     # ------------------------------------------------------------- gear
+    def merge_edges(self):                                             # mergeEdges()
+        cal, n = self.cal, NUM_GEARS + 1
+        self.mrgBadU, self.mrgBadD = [None] * n, [None] * n
+        self.mrgOk = False
+        if not self.calValid or not cal or not cal.get("pts"):
+            return
+        up, down = cal["pts"], cal["down"]
+        P = [i for i in range(1, DOWN_FIRST + 1) if (cal["downMask"] >> i) & 1]
+        T = [self.unit_dir(up, max(0, i - 2), min(NUM_GEARS - 1, i + 2)) for i in range(NUM_GEARS)] + [[0.0] * 3]
+        S, Q = {}, {}
+        for i in P:
+            o = [up[i][k] - down[i][k] for k in range(3)]
+            S[i] = dot3(o, T[i])
+            r = [o[k] - S[i] * T[i][k] for k in range(3)]
+            Q[i] = math.sqrt(dot3(r, r))
+        self.mrgT, self.mrgS = T, S
+        if len(P) < CHECK_MIN_PAIRS:
+            return
+        self.mrgOk = True
+        badU, badD = self.mrgBadU, self.mrgBadD
+        medQ = st_median(list(Q.values()))
+        noise = cal["noiseUT"] if cal.get("noiseUT", 0) > 0 else NOISE_DEFAULT_UT
+        cross = max(MERGE_CROSS_UT, K_CROSS * noise)
+
+        def fit():
+            use = [j for j in P if not badU[j] and not badD[j]]
+            if not use:
+                return
+            m = st_median([S[j] for j in use])
+            lim = GAP_CLIP * max(1.0, 1.48 * st_median([abs(S[j] - m) for j in use]))
+            for i in range(n):
+                w = [math.exp(-0.5 * ((j - i) / GAP_WIDTH) ** 2) for j in use]
+                sw = sum(w)
+                g = sum(a * constrain(S[j], m - lim, m + lim) for a, j in zip(w, use)) / sw if sw > 1e-12 else m
+                self.mrgGap[i] = max(STICK_MIN_UT, g)
+
+        def average():
+            U, D = self.mrgUp, self.mrgDown
+            for i in range(NUM_GEARS):
+                u, d, t, g = up[i], down[i], T[i], self.mrgGap[i] if i else 0.0
+                haveD, haveU = i in S and not badD[i], not badU[i]
+                if haveD and haveU:
+                    a = MERGE_W_UP * max(1, cal["nUp"][i])
+                    b = MERGE_W_DOWN * max(1, cal["nDown"][i])
+                    wd, r = b / (a + b), S[i] - g
+                    U[i] = [u[k] - wd * r * t[k] for k in range(3)]
+                    D[i] = [d[k] + (1 - wd) * r * t[k] for k in range(3)]
+                elif haveD:
+                    D[i], U[i] = list(d), [d[k] + g * t[k] for k in range(3)]
+                elif haveU:
+                    U[i], D[i] = list(u), [u[k] - g * t[k] for k in range(3)]
+            for i in range(1, NUM_GEARS):
+                if not badU[i] or (i in S and not badD[i]):
+                    continue
+                U[i] = ([0.5 * (U[i - 1][k] + U[i + 1][k]) for k in range(3)] if i < NUM_GEARS - 1 else list(up[i]))
+                D[i] = [U[i][k] - self.mrgGap[i] * T[i][k] for k in range(3)]
+
+        def misfit(i, b, plus):
+            hi = min(i + 1, NUM_GEARS - 1)
+            return abs(dot3([b[k] + plus * T[i][k] - 0.5 * (self.mrgUp[i - 1][k] + self.mrgUp[hi][k])
+                             for k in range(3)], T[i]))
+
+        for _ in range(4):
+            fit()
+            average()
+            worst, wi, why = 1.0, -1, None
+            for i in P:
+                if badU[i] or badD[i]:
+                    continue
+                a = abs(S[i] - self.mrgGap[i]) / (MERGE_FLAG * self.mrgGap[i])
+                c = (Q[i] - medQ) / cross
+                if a > worst:
+                    worst, wi, why = a, i, "updown"
+                if c > worst:
+                    worst, wi, why = c, i, "offpath"
+            if wi < 0:
+                break
+            (badU if misfit(wi, up[wi], 0.0) >= misfit(wi, down[wi], self.mrgGap[wi]) else badD)[wi] = why
+        fit()
+        average()
+        for i in range(2, NUM_GEARS):
+            v = [self.mrgUp[i][k] - self.mrgUp[i - 1][k] for k in range(3)]
+            if dot3(v, T[i]) >= MERGE_STEP_UT:
+                continue
+            a = abs(S[i - 1] - self.mrgGap[i - 1]) if i - 1 in S else 0.0
+            b = abs(S[i] - self.mrgGap[i]) if i in S else 0.0
+            j = i - 1 if a > b or i >= NUM_GEARS - 1 else i
+            badU[j] = "behind"
+            if j in S:
+                badD[j] = "behind"
+            average()
+
+    def build_merged_path(self):                                       # buildMergedPath()
+        cal = self.cal
+        self.pathPts = [[0.5 * (self.mrgUp[i][k] + self.mrgDown[i][k]) if i else self.mrgUp[0][k] for k in range(3)]
+                        for i in range(NUM_GEARS)]
+        self.pathPts.append([self.pathPts[-1][k] + cal["pts"][NUM_GEARS][k] - cal["pts"][NUM_GEARS - 1][k]
+                             for k in range(3)])
+        for i in range(1, NUM_GEARS):
+            t = self.unit_dir(self.pathPts, i - 1, i + 1)
+            bias = min(EDGE_FRAC * self.local_step(self.pathPts, i), 0.4 * self.mrgGap[i])
+            self.edgeUpR[i], _ = self.locate(self.pathPts, [self.mrgUp[i][k] - bias * t[k] for k in range(3)])
+            self.edgeDownR[i], _ = self.locate(self.pathPts, [self.mrgDown[i][k] + bias * t[k] for k in range(3)])
+            self.edgeDownR[i] = min(self.edgeDownR[i], self.edgeUpR[i])
+
     def up_for_path(self, i):                                        # upForPath()
+        if self.mrgOk:
+            return self.mrgUp[i]
         for ps, pt, _, g in self.suspects:
             if ps == 'u' and pt == i + 1:
                 return g
         return self.cal["pts"][i]
 
     def build_path(self):                                              # buildPath()
-        cal = self.cal
+        cal = cal_defaults(self.cal)
+        self.merge_edges()
+        if self.mrgOk:
+            return self.build_merged_path()
         flagged = {pt - 1 for _, pt, _, _ in self.suspects}
         mask = cal.get("downMask", 0) & ~sum(1 << i for i in flagged)
         self.pathPts = [list(self.up_for_path(i)) for i in range(NUM_GEARS)] + [None]
@@ -2144,6 +2383,19 @@ class Firmware:
                 self.log("F,end,0")
             return []
         cal = self.cal
+        cal_defaults(cal)
+        self.merge_edges()
+        if self.mrgOk:                                                 # v3.6: what the merge left out
+            S = self.suspects
+            for i in range(1, NUM_GEARS):
+                if self.mrgBadU[i] and len(S) < MAX_SUSPECTS:
+                    S.append(('u', i + 1, self.mrgBadU[i], list(self.mrgUp[i])))
+            for i in range(1, DOWN_FIRST + 1):
+                if self.mrgBadD[i] and len(S) < MAX_SUSPECTS:
+                    S.append(('d', i + 1, self.mrgBadD[i], list(self.mrgDown[i])))
+            if emit:
+                self.print_check()
+            return S
         self.chk_limits()
         n = NUM_GEARS + 1
         self.chkExU, self.chkExD, self.chkExP = [None] * n, [None] * n, [False] * n
@@ -2317,7 +2569,7 @@ class Firmware:
                 return self.log("E,fail,press or auto")
             return self.log("E,ok,capture," + ("press" if self.pressMode else "auto"))
         if cmd == "V" and n == 1:                                       # version
-            return self.log("E,ok,v3.5")
+            return self.log("E,ok,v3.6")
         if cmd == "H" and n == 2 and f[1] in ("0", "1"):                # v3.5: human text to the phone
             self.phoneText = f[1] == "1"
             return self.log("E,ok,text," + ("on" if self.phoneText else "off"))
@@ -2327,6 +2579,7 @@ class Firmware:
             if self.calState != CAL_IDLE:
                 return self.log("E,fail,busy calibrating")
             self.cal, self.calValid, self.prev = None, False, None
+            self.mrgOk = False
             self.suspects, self.staging, self.spotForced = [], False, False
             self.load_crank_from_cal()
             self.stableGear = self.pendingGear = 1

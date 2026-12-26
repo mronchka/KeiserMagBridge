@@ -28,6 +28,17 @@ Reply to `bench/HANDOFF_app_to_firmware.md`. From the firmware chat, 2026-10-18.
 
 ---
 
+## Update 2026-12-26: firmware v3.6 is ready, not on the board yet
+
+The spec is in `bench/PROTOCOL.md`, section "v3.6 additions". What the page should know:
+- **`#V`** answers `E,ok,v3.6`.
+- **Colours:** go by the `F` list. The "very narrow" and "gap" warnings worked out from the raw points say nothing useful on v3.6.
+- **Redos** are averaged with the stored reading, so the `C` line can differ from where the lever was.
+- **Same-spot calibration:** the points change once more after saving (averaged), so read `k` again after `K,1`.
+- **Wireless update:** `#U`, then button A on the board. No button on the page yet.
+
+---
+
 ## Update 2026-10-25: firmware v3.5 is on the board (#87, #91, #92)
 
 The spec is in `bench/PROTOCOL.md`, section "v3.5 additions". `#V` now answers `E,ok,v3.5`, which your `^v3\.(\d+)$` check already accepts as press-capable. Please keep that regex; the board will never send a third number.

@@ -619,6 +619,44 @@ This replaces v3.4.1's retry. The phone's copy of the console goes through a que
 
 USB always gets everything. The page can turn the text off except while its Console tab is open: about 10% of the phone traffic in the 10-17 calibration was text the page never reads.
 
+## v3.6 additions [v3.6]
+
+Firmware `KeiserMagBridge_v3_6/`. `#V` answers `E,ok,v3.6`. Every v3.5 line keeps its shape, and the page in use today works unchanged. The calibration file is still format 6, so v3.5 can read it.
+
+### The up and down passes are merged
+
+The console switches lower coming down than going up. That gap changes smoothly along the lever, and in the middle gears it is wider than a gear. With at least 5 up/down pairs, the board now:
+
+1. fits the gap as one smooth curve over all the pairs;
+2. treats each down reading plus the gap as a second reading of the same gear edge, and averages the two (up 0.3, down 0.7, times the number of readings behind each);
+3. leaves out and flags a reading only when the two passes disagree by more than 0.85 of the gap (`updown`), sit 4–5 µT further apart across the path than usual (`offpath`), or the merged edges still coincide (`behind`).
+
+- **`F` lines** keep their shape. The guess is the merged edge. `pair` and `prior` are only sent without a down pass (fewer than 5 pairs), where the v3.5 check is unchanged.
+- **`Q` and `Q,down`** still send the measured points, not the merged ones. So a gear's up and down points can look out of order in the dump while the board is happy with them. On v3.6 the page should go by the `F` list alone and not colour gears from the raw spacing.
+
+### Readings add up
+
+- **A redo** (`#R,g`, `#R,u|d`) is averaged with the stored reading, which counts for at most 4 readings. It replaces the stored one when that was flagged, or is further away than 0.75 of the gap (at least 2.5 µT). `C` / `C,down` carry the stored result.
+- **A new calibration at the same spot** (`same` in the `Z` line) is averaged with the old one after the board's small overall shift is taken out. During the passes, `C` lines carry the new readings. After saving, `k` gives the averages. If only the up pass is done, the old down points stay in use.
+- **`#M` or a new spot** starts from nothing, as before.
+- The counts are in their own file, tied to the calibration they belong to.
+
+### Other changes
+
+- **Down pass:** points are written to flash every 5 points, and at any pause, stop or abort, instead of one by one. A power cut can lose up to 4 down points.
+- **Cadence and watts** drop as soon as a pedal turn is overdue by a quarter, instead of holding until the 3-second limit.
+- **Bluetooth packets:** up to 125 bytes where the phone accepts them, otherwise 20. `p` says which size was set up.
+- **`x` in a down pass** keeps the points measured so far, and uses them.
+
+### New commands
+
+```
+#U        -> E,ok,update          then press button A on the board within 20 s: it restarts for an update
+                                  over Bluetooth. Without the press nothing happens. (E,fail,busy calibrating)
+#B,save   -> E,ok,backup saved    (USB only) a copy of the calibration in its own file (E,ok,backup none)
+#B,load   -> E,ok,backup restored (USB only)
+```
+
 ## Beeps on the board (CLUE speaker)
 
 | Sound | Meaning |
