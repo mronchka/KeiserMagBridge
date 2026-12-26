@@ -240,7 +240,7 @@ function renderCal() {
     sub = 'Now ' + gw.head.charAt(0).toLowerCase() + gw.head.slice(1);
   } else if (flash || justLearned) {
     look = 'green';
-    head = justLearned ? 'Crank learned' : 'Got it';
+    head = justLearned ? 'Pedalling learned' : 'Got it';
     sub = justLearned ? 'Now the 25 lever positions'
       : state.capturedDown ? 'Gear ' + (state.capturedPoint - 1) + ' (coming down) saved'
       : v32 && state.capturedPoint === TOTAL_POINTS && !redoing ? 'Top worked out from gears 23 and 24'
@@ -488,7 +488,7 @@ function renderCal() {
     : redoing ? 'Redo gear ' + pGear + (pass === 'rd' ? ' coming down' : '') + ' · step ' + (mustPass ? 1 : 2) + ' of 2'
     : down ? pGear + (pGear === 1 ? ' gear' : ' gears') + ' to go'
     // (the hold-still method after the crank wasn't found: why, where 0 of 25 would be)
-    : state.learnFailed && v3 && step === 0 && state.learnWhy ? 'Crank not found: ' + learnWhyText()
+    : state.learnFailed && v3 && step === 0 && state.learnWhy ? 'Couldn’t read your pedalling: ' + learnWhyText()
     : flash ? Math.min(state.capturedPoint, TOTAL_POINTS - 1) + ' of ' + (TOTAL_POINTS - 1) + ' saved'
     : v32 ? (topStep ? 'All ' + (TOTAL_POINTS - 1) + ' gears saved' : 'Gear ' + n24 + ' of ' + (TOTAL_POINTS - 1))   // #33 (the 25th point, the top, is worked out by itself)
     : step + ' of ' + TOTAL_POINTS + ' positions saved';
@@ -497,14 +497,14 @@ function renderCal() {
   var note = holdMethod ? 'hold' : checking || paused || pressing || flash || look === 'green' || holdNote || mustPass || noPoint ? '' : lagNote(pass, pGear, gStage, step, crankMode);
   setHidden('stopNote', !note);
   var whyShown = step === 0 && !!state.learnWhy;   // (calCount says it there)
-  var sn = holdMethod ? (whyShown ? 'So ' : 'Crank not found' + (state.learnWhy ? ' (' + learnWhyText() + ')' : '') + ': ') +
-      (v33 ? 'the sweep is skipped, and ' : '') + 'you stop pedalling at each gear.'
+  var sn = holdMethod ? (whyShown ? 'So at' : 'Couldn’t read your pedalling' + (state.learnWhy ? ' (' + learnWhyText() + ')' : '') + ', so at') +
+      ' each gear, stop pedalling and hold the lever still.'
     : note;
   if ($('stopNote').textContent !== sn) $('stopNote').textContent = sn;
   var relearnHere = state.learnFailed && v3 && s.cal === 1 && step === 0 && !down && !redoing && !sweeping;
   setHidden('confirmBtns', !(confirming || relearnHere));   // (the sweep: the circle)
   setHidden('btnConfirm', !confirming);
-  $('btnRelearn').textContent = confirming ? 'Learn again' : 'Try learning the crank again';
+  $('btnRelearn').textContent = confirming ? 'Learn again' : 'Learn my pedalling again';
   $('btnConfirm').disabled = !connected;
   $('btnRelearn').disabled = !connected;
   $('calActive').classList.toggle('checking', checking);

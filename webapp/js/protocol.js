@@ -835,8 +835,9 @@ function onA(p) {
   onbIdx = 0;
   state.fixHold = false; state.upSaved = false;
   logLine('Calibration aborted: ' + state.result.reason, 'sys');
-  if (/cancel/i.test(state.result.reason)) toast(state.points.length ? 'Stopped. The points so far are under Saved runs.' : 'Stopped. Nothing changed.');   // (#116)
   state.result.recordId = savePartialCal('aborted: ' + state.result.reason);
+  // (#116; only what was really saved: a run stopped before its first point saves nothing)
+  if (/cancel/i.test(state.result.reason)) toast(state.result.recordId ? 'Stopped. The points so far are under Saved runs.' : 'Stopped. Nothing changed.');
   renderResult();
   renderBadge();
   return true;
@@ -903,7 +904,7 @@ function onL(p) {
   state.learnWhy = ok ? '' : reason || 'no reason given';
   logLine(ok ? 'Crank learned: ' + (p[2] || '?') + ' turns at ' + (p[3] || '?') + ' rpm, dip ' + (p[4] || '?') + ' µT'
     : 'Crank not found (' + (reason || 'no reason given') + '). Continuing with the hold-still method.', 'sys');
-  if (!ok) toast('Crank not found: ' + learnWhyText());
+  if (!ok) toast('Couldn’t read your pedalling: ' + learnWhyText());
   render();
   return true;
 }

@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.6-2026-12-26.3';
+  var APP_BUILD = 'v3.6-2026-12-26.4';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,7 +20,7 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.6-2026-12-26.3">
+<link rel="stylesheet" href="css/app.css?v=v3.6-2026-12-26.4">
 </head>
 <body>
 
@@ -90,6 +90,7 @@
       <div>
         <h2>Find a good spot</h2>
         <p class="lead">Pedal, and move the gear lever all the way up, then all the way back down.</p>
+        <p class="small muted mount">Any way up is fine; screen facing out is easiest. Fix it firmly, and don’t move it after setup.</p>
       </div>
       <div class="gauge" role="img" id="gaugeSwing" aria-label="Lever swing">
         <svg viewBox="0 0 240 170" aria-hidden="true">
@@ -458,7 +459,6 @@
       <button class="btn" type="button" data-cmd="h">Help<span class="k">h</span></button>
       <button class="btn" type="button" data-cmd="p">Print cal<span class="k">p</span></button>
       <button class="btn" type="button" data-cmd="d">Debug<span class="k">d</span></button>
-      <button class="btn" type="button" data-cmd="t">Turns<span class="k">t</span></button>
       <button class="btn" type="button" id="clearLog">Clear<span class="k">log</span></button>
     </div>
     <form class="sendrow" id="sendForm" autocomplete="off">
@@ -485,7 +485,7 @@
     <div class="gs-viz" id="rulerViz" aria-hidden="true"></div>
     <div class="gs-axis" aria-hidden="true"><span>‹ lower gears</span><span>higher gears ›</span></div>
     <p class="gs-note" id="gsNote" hidden>Reconnect the bridge to redo or check this gear.</p>
-    <button class="btn primary wide" id="gsKeep" type="button" hidden>Keep it as it is</button>
+    <button class="btn primary wide" id="gsKeep" type="button" hidden>Leave it for now</button>
     <button class="btn primary wide" id="gsRedo" type="button">Redo</button>
     <div class="gs-btns">
       <button class="btn secondary" id="gsGuess" type="button">Use best guess</button>

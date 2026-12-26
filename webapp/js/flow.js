@@ -373,7 +373,7 @@ function renderReview() {
     (picked ? '<p class="rv-t">' + (it.pass === 'u' ? 'Where it starts going up.' : 'Where it starts coming down.') + '</p>'
       : improving && it.why ? '<p class="rv-t">' + esc(it.why) + '</p>'
       : '<p class="rv-t">The bridge checked the saved calibration: <b>' + esc(words) + '</b> ' + esc(why) + '.</p>');
-  if (tired && fixCanRedo(it)) html += '<p class="small muted">It still looks off after ' + tries + ' tries. ' + (guessable ? 'Use the bridge’s best guess, or keep it as it is.' : 'Keep it as it is, or try it again.') + '</p>';
+  if (tired && fixCanRedo(it)) html += '<p class="small muted">It still looks off after ' + tries + ' tries. ' + (guessable ? 'Use the bridge’s best guess, or leave it for now.' : 'Leave it for now, or try it again.') + '</p>';
   else if (!busy) html += '<p class="small muted">Pedal it once more: the screen walks you through it.</p>';
   html += '<div class="btn-stack" style="margin-top:12px">' +
     (tired && guessable
@@ -381,7 +381,7 @@ function renderReview() {
       : '<button class="btn primary wide" type="button" data-review="redo"' + dis + ' aria-label="Redo ' + esc(words) + ' by pedalling">' + (improving && it.gear ? 'Redo it' : 'Redo ' + esc(words.replace(/ \(.*\)$/, ''))) + '</button>') +
     '</div><div class="rv-btns">' +
     (tired || !guessable ? '' : '<button class="btn secondary" type="button" data-review="guess"' + dis + '>Use best guess</button>') +
-    '<button class="btn secondary" type="button" data-review="skip"' + (busy ? ' disabled' : '') + '>' + (tired ? 'Keep it as it is' : 'Skip') + '</button></div>';
+    '<button class="btn secondary" type="button" data-review="skip"' + (busy ? ' disabled' : '') + '>' + (tired ? 'Leave it for now' : 'Skip') + '</button></div>';
   if (items.length > 1) html += '<p class="small muted" style="margin-top:8px">Then ' + (items.length - 1) + ' more to look at.</p>';
   if (busy) html += '<div class="rv-msg busy" role="status">' + (!connected ? 'Connection lost: reconnect to carry on.'
     : state.edit.kind === 'R' ? 'Starting the redo…' : 'Saving the best guess…') + '</div>';
@@ -408,19 +408,19 @@ function renderRedoResult(card) {
   var html = '<h2>' + (good ? 'Gear ' + g + ' looks good now <span class="rv-done" aria-hidden="true">✓</span>'
       : better ? 'Gear ' + g + ' is better' : r.after === 2 ? 'Gear ' + g + ' still needs another look' : 'Gear ' + g + ' is still unsure') + '</h2>';
   if (still) html += '<p class="rv-t">' + esc(gearStory(g).verdict || r.why || '') + '</p><p class="small muted">' +
-    (tries >= FIX_MAX_TRIES ? 'Redone ' + tries + ' times. ' + (guessIt ? 'The bridge’s best guess is probably better than another try.' : 'Another try is unlikely to change it: keep it as it is.')
+    (tries >= FIX_MAX_TRIES ? 'Redone ' + tries + ' times. ' + (guessIt ? 'The bridge’s best guess is probably better than another try.' : 'Another try is unlikely to change it: leave it for now.')
       : 'Redone once.' + (better ? '' : ' Check the console shows gear ' + g + ' at each tap, then try again.')) + '</p>';
   else html += '<p class="small muted">It was ' + (r.before === 2 ? 'red' : 'yellow') + ' before this redo.</p>';
   var btns = [];
   if (good || (better && r.after === 1 && tries < FIX_MAX_TRIES && !mine.length)) btns.push(['next', next, true]);
   else if (tries >= FIX_MAX_TRIES) {
     if (guessIt) btns.push(['guess', 'Use best guess', true]);
-    btns.push(['keep', 'Keep it as it is', !guessIt]);
+    btns.push(['keep', 'Leave it for now', !guessIt]);
     btns.push(['again', 'Try again', false]);
   } else {
     btns.push(['again', 'Try again', true]);
     if (guessIt) btns.push(['guess', 'Use best guess', false]);
-    btns.push(['keep', others.length ? 'Keep it, next gear' : 'Keep it as it is', false]);
+    btns.push(['keep', others.length ? 'Leave it, next gear' : 'Leave it for now', false]);
   }
   html += '<div class="rv-btns">' + btns.map(function (b) {
     return '<button class="btn ' + (b[2] ? 'primary' : 'secondary') + '" type="button" data-review="' + b[0] + '"' + (b[0] === 'next' || b[0] === 'keep' ? '' : dis) + '>' + esc(b[1]) + '</button>';

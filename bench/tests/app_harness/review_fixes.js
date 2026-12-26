@@ -653,7 +653,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.f(S({ cal: 3, flow: 2, pass: 'u' }));
     await app.f('L,0,6,70,6.1,dip too shallow');
     await app.f(S({ cal: 1, flow: 4, step: 0, pass: 'u' }));
-    check('crank not found: the reason stays on screen', /Crank not found: the pedal signal was too weak/.test(app.$('calCount').textContent), app.$('calCount').textContent);
+    check('crank not found: the reason stays on screen', /Couldn’t read your pedalling: the pedal signal was too weak/.test(app.$('calCount').textContent), app.$('calCount').textContent);
   }
   {
     // #6: the real log of the first v3.3 bike calibration: two quick Undos straight after the start of the up pass
@@ -1146,7 +1146,7 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
   }
   {
     // after each Improve redo: good -> a short message and on to the next gear; still unsure -> the result
-    // card, the rider decides; after two tries "Keep it as it is" (no best guess for a yellow gear) leads
+    // card, the rider decides; after two tries "Leave it for now" (no best guess for a yellow gear) leads
     const app = mk(); const st = app.M3.state;
     await triesCal(app);
     app.$('glImprove').click();
@@ -1167,11 +1167,11 @@ const start6 = (app) => { if (app.M3.state.gearList) app.$('glCheck').click(); }
     await app.advance(0.5);
     check('Try again redoes the same gear', redos(app).join(' ') === '#R,u,5 #R,u,5', redos(app).join(' '));
     await redo5(2);
-    check('after the second try: "Keep it as it is" leads (no best guess for this gear)',
+    check('after the second try: "Leave it for now" leads (no best guess for this gear)',
       !!st.redoResult && /class="btn primary" type="button" data-review="keep"/.test(app.$('reviewCard').innerHTML), app.$('reviewCard').textContent.slice(0, 160));
     app.win.redoResultAct('keep');
     await app.advance(0.5);
-    check('...Keep it goes on to the next gear', redos(app).join(' ') === '#R,u,5 #R,u,5 #R,u,12', redos(app).join(' '));
+    check('...Leave it goes on to the next gear', redos(app).join(' ') === '#R,u,5 #R,u,5 #R,u,12', redos(app).join(' '));
     await app.f('E,ok,redo'); await app.f(S({ cal: 1, flow: 6, step: 11, pass: 'ru' }));
     await app.f('C,12,36.1,1.0,2.0'); await app.f('E,ok,saved'); await app.f('K,1,120.0,3.00,6,saved'); await app.f('F,end,0'); await app.f(S({}));
     await app.advance(1);

@@ -153,7 +153,7 @@ function open(search, store) {
   {
     const { app, st, $ } = await hub('?demo=1&fast=1');
     st.lastFlags = [flag('u', 12)]; st.redoCount = { 12: 2 }; app.win.openGearSheet(12);
-    check('redone twice, still flagged: Keep it as it is comes first on its sheet', !$('gsKeep').hidden && /primary/.test($('gsKeep').className) && /secondary/.test($('gsRedo').className) && /Redone twice/.test($('gsVerdict').textContent), $('gsVerdict').textContent);
+    check('redone twice, still flagged: Leave it for now comes first on its sheet', !$('gsKeep').hidden && /primary/.test($('gsKeep').className) && /secondary/.test($('gsRedo').className) && /Redone twice/.test($('gsVerdict').textContent), $('gsVerdict').textContent);
     $('gsKeep').click(); app.M3.render();
     check('...then Improve doesn\'t offer it', !/data-su="improve"/.test($('glMore').innerHTML));
   }

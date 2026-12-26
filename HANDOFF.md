@@ -2,12 +2,12 @@
 
 For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions") and the v3.6 part of `bench/NOTES.md`.
 
-**Work on branch `fix/review-2026-12-26`.** It holds everything below: firmware v3.6, the reworked page and this file. `main` does not.
+**Work on branch `claude/project-thread-jywxjf`.** It is `fix/review-2026-12-26` plus page build v3.6-2026-12-26.4 (small fixes, see "Not done"). It holds everything below: firmware v3.6, the reworked page and this file. `main` does not.
 
 ## In short
 - A CLUE board (nRF52840) reads the bike's magnets, works out gear and cadence, and sends power to Zwift on an iPad. A phone page (Web Bluetooth, used in Bluefy on the iPhone) does setup, calibration and diagnostics.
 - **On the bike as far as we know:** firmware v3.5. **Live page:** build v3.5-2026-10-27.1, from `main`.
-- **Ready but never run on the board or an iPhone:** firmware v3.6 and page build v3.6-2026-12-26.3.
+- **Ready but never run on the board or an iPhone:** firmware v3.6 and page build v3.6-2026-12-26.4.
 - **Next step:** Mike flashes v3.6 and tries it on the bike. Then he decides whether the new page goes live.
 - **Open question to Mike:** put the new page live now, or after he has tried v3.6? My advice was to flash first. He hasn't answered.
 
@@ -103,8 +103,8 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 **Then:** publish the page if Mike agrees (merge to `main`), and close the issues that are fixed.
 
 **Not done**
-- Review bugs 3, 6, 7 and 8 (`docs/2026-12-26/review.md`): "Keep it as it is" only changes the phone; a wrong message when cancelling before any point; one line buffer shared between tasks (it could mix lines, never seen); the Console "Turns" button does nothing over Bluetooth.
-- #3: one line on the "Find a good spot" screen. Offered wording: "Any way up is fine. Screen facing out is easiest. Fix it firmly, and don't move it after setup."
+- Review bug 7 (`docs/2026-12-26/review.md`): one line buffer shared between tasks in the firmware (it could mix lines, never seen). Needs Mike's OK, and best after v3.6 has been on the bike.
+- Done in page build v3.6-2026-12-26.4: bug 3 (reworded: "Leave it for now"; the bridge still uses its best guess for a flagged gear), bug 6, bug 8 (the Turns button is gone), the #3 mounting line, and plainer words when the pedalling can't be read (#42, part of #29).
 - #4: the sweep now has taps at both ends; the live travel ring needs firmware. #7 and #8: partly done.
 - A button on the page for the wireless update.
 - Ideas, not agreed: redo a stretch of gears in one go; merge the spot check and the sweep; save up points as they are taken, so a lost run can be resumed; a watts trim.
@@ -143,7 +143,8 @@ Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_6 <output folder>`. It 
 ## Branches
 | Branch | What it is |
 |---|---|
-| `fix/review-2026-12-26` | Newest. Continue here |
+| `claude/project-thread-jywxjf` | Newest. Continue here |
+| `fix/review-2026-12-26` | The handoff as first written; already contained in the branch above |
 | `fw/v3.6` | Firmware only; already contained in the branch above |
 | `main` | The live page and firmware v3.5 |
 | `app-refactor` | The page before this work; already contained |

@@ -39,6 +39,14 @@ const tail = (a) => a.commands().map((c) => c.cmd).filter((c) => c === '#M' || c
   a = await hub('moved'); a.$('suBackHome').click(); a.win.setupHubAct('again'); a.$('suStart').click(); await a.advance(0.3);
   check('moved, backed out, then same spot: c only', tail(a) === 'c', tail(a));
 
+  // stopped before the first point: nothing was saved, so nothing is said to be under Saved runs
+  a = await hub('again'); a.$('suStart').click(); await a.advance(0.3);
+  await a.feed(4, S(3, 0, 'VTR', 'u', 2)); await a.feed(5, 'A,cancelled by user'); await a.advance(0.2);
+  check('stopped before the first point: "Nothing changed", no saved run', a.$('toast').textContent === 'Stopped. Nothing changed.' && !a.M3.state.result.recordId, a.$('toast').textContent);
+  a = load({ page }); a.connect(); await a.feed(1, S(3, 0, 'VTR', 'u', 2)); await a.feed(2, S(1, 0, 'VTR', 'u', 4));
+  await a.feed(3, `C,1,${ut(1)}`); await a.feed(3.1, S(1, 1, 'VTR', 'u', 4)); await a.feed(4, 'A,cancelled by user'); await a.advance(0.2);
+  check('stopped after a point: it is under Saved runs', /under Saved runs/.test(a.$('toast').textContent) && !!a.M3.state.result.recordId, a.$('toast').textContent);
+
   for (const ms of [30, 180, 400]) {   // time per 20-byte piece; 180 was measured from the Windows PC
     a = load({ page }); a.connect(); let t = 1, sum = 0; const N = 600; await a.feed(t, idle);
     a.win.requestDump(); await a.feed(t += 0.1, `Y,begin,${N},40,0`);

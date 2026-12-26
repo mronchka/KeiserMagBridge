@@ -189,11 +189,11 @@ function renderGearSheet() {
   // Redo: the main button when the gear is flagged; the best guess when the bridge has one; a check ride
   var redo = $('gsRedo'), guess = $('gsGuess'), check = $('gsCheck');
   redo.textContent = story.unread ? 'Read it again' : 'Redo gear ' + g;
-  // redone twice and still flagged: another try is unlikely to change it. The best guess, or keeping it, comes first
+  // redone twice and still flagged: another try is unlikely to change it. The best guess, or leaving it, comes first
   var tired = !!story.level && !story.guessed && !story.unread && ((state.redoCount || {})[g] || 0) >= 2;
   var es = gearQuality()[g].edges, keptAll = es.length > 0 && es.every(function (e) { return (state.keptEdges || {})[e.pass + e.point]; });
   if (tired) $('gsVerdict').textContent = story.verdict + ' Redone twice: another try is unlikely to change it.';
-  if (keptAll) $('gsVerdict').textContent = story.verdict + ' You chose to keep it as it is.';
+  if (keptAll) $('gsVerdict').textContent = story.verdict + ' You chose to leave it.' + (flagsG.length ? ' The bridge uses its own best guess here.' : '');
   setHidden('gsKeep', !tired || keptAll || !es.length);
   $('gsKeep').className = 'btn wide ' + (flagsG.length ? 'secondary' : 'primary');
   guess.className = 'btn ' + (tired && flagsG.length ? 'primary' : 'secondary');
@@ -229,7 +229,7 @@ function sheetGuess() {
   fixAction('guess');
   render();
 }
-// Keep it as it is: Improve stops offering it
+// Leave it for now: Improve stops offering it. Only the page changes: the bridge goes on using its best guess for a flagged point
 function sheetKeep() {
   var g = state.sheetGear;
   gearQuality()[g].edges.forEach(keepAsIs);

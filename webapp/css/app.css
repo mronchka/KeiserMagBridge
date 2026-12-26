@@ -443,7 +443,8 @@ main {
 .place { display: flex; flex-direction: column; gap: 10px; }
 .place h2 { margin: 0; font-size: 1.6rem; letter-spacing: -.01em; line-height: 1.15; }
 .place .lead { margin: 4px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.35; }
-.gauge { position: relative; width: max(150px, min(260px, 66vw, calc((100vh - 520px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); align-self: center; }
+.place .mount { margin: 4px 0 0; line-height: 1.35; }
+.gauge { position: relative; width: max(150px, min(260px, 66vw, calc((100vh - 542px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); align-self: center; }
 .gauge svg { display: block; width: 100%; height: auto; overflow: visible; }
 .gauge .trk { fill: none; stroke: var(--surface2); stroke-width: 16; stroke-linecap: round; }
 .gauge .zn { fill: none; stroke-width: 4; stroke-linecap: butt; opacity: .9; }
@@ -455,13 +456,13 @@ main {
 .meters { background: var(--surface); border-radius: var(--radius); padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 10px; }
 @media (max-height: 760px) { .meter-s { display: none; } }
 /* iPhone: the screen-lock tip shows too, so the gauge gives up the room */
-.place:has(#lockTip:not([hidden])) .gauge { width: max(140px, min(260px, 66vw, calc((100vh - 585px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
+.place:has(#lockTip:not([hidden])) .gauge { width: max(132px, min(260px, 66vw, calc((100vh - 607px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
 /* the same with the dynamic viewport height where there is one (iOS 15.4+): 100vh can include hidden browser bars */
 @supports (height: 100svh) {
   .stage { --stage: max(120px, min(300px, 78vw, calc(100svh - 440px - var(--sx1, 0px) - var(--sx2, 0px) - var(--sx3, 0px) - var(--sx4, 0px)
     - max(0px, env(safe-area-inset-bottom, 0px) - 12px)))); }
-  .gauge { width: max(150px, min(260px, 66vw, calc((100dvh - 520px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
-  .place:has(#lockTip:not([hidden])) .gauge { width: max(140px, min(260px, 66vw, calc((100dvh - 585px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
+  .gauge { width: max(150px, min(260px, 66vw, calc((100dvh - 542px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
+  .place:has(#lockTip:not([hidden])) .gauge { width: max(132px, min(260px, 66vw, calc((100dvh - 607px - max(0px, env(safe-area-inset-bottom, 0px) - 12px)) * 1.41))); }
 }
 .meter-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .meter-h .k { font-weight: 700; }

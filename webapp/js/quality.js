@@ -336,7 +336,7 @@ function renderGearList() {
   var downRead = !isV33() || state.learnFailed || gl.sel + 1 > TOTAL_POINTS - 2 || downs.indexOf(gl.sel + 1) >= 0;
   $('glWhy').textContent = !sel ? '' : 'Gear ' + gl.sel + ': ' + (sel.why.length ? sel.why.join(' ')
     : downRead ? 'looks good going up and coming down.' : 'looks good going up; coming down isn\u2019t measured yet.') +
-    (keptHere ? ' You chose to keep it as it is.' : '');
+    (keptHere ? ' You chose to leave it.' : '');
   $('glLead').hidden = !!sel;   // #43: the why takes the lead's place
   var fixable = 0;   // #36: gears with something Improve can redo
   var kept = state.keptEdges || {};
