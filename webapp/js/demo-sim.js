@@ -518,7 +518,7 @@ function Simulator(startCalibrated) {
       startDown();
       return;
     }
-    if (k === 'V' && DEMO_V34) { out(DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
+    if (k === 'V' && DEMO_V34) { out(DEMO_V36 ? 'E,ok,v3.6' : DEMO_V35 ? 'E,ok,v3.5' : 'E,ok,v3.4'); return; }   // [v3.4]
     if (k === 'H' && DEMO_V35) { textOn = a[1] !== '0'; out('E,ok,text,' + (textOn ? 'on' : 'off')); return; }   // [v3.5]
     if (k === 'A' && DEMO_V34) {
       if (a[1] === 'press') { press = true; auto = false; pressArmed = false; }
@@ -569,6 +569,7 @@ function Simulator(startCalibrated) {
   // the current F list without sending it
   function sendFList() {
     var l = [];
+    DEMO_FLAGS.forEach(function (k) { if (!resolved[k]) l.push({ pass: k.charAt(0), point: +k.slice(1) }); });
     if (DEMO_REVIEW) {
       if (!resolved.u20) l.push({ pass: 'u', point: 20 });
       if (!resolved.d23 && downPts[23]) l.push({ pass: 'd', point: 23 });

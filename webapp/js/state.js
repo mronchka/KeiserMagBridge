@@ -41,9 +41,11 @@ var DEMO_V35 = DEMO_V34 && params.get('v34') !== '1'; // demo: v3.5 (#R,g gear r
 var CAPTURE_KEY = 'm3bridge.capture';
 function capturePref() { try { return localStorage.getItem(CAPTURE_KEY) === 'auto' ? 'auto' : 'press'; } catch (e) { return 'press'; } }
 function setCapturePref(m) { try { localStorage.setItem(CAPTURE_KEY, m); } catch (e) {} }
+var DEMO_V36 = DEMO_V35 && params.get('v36') === '1'; // demo: &v36=1 answers as v3.6 (a redo is averaged in; the list drops its own narrow / gap marks)
 var DEMO_NSTUCK = params.get('nstuck') === '1';       // demo v3.3: N,stuck once at point 5
 var DEMO_REST = params.get('rest') === '1';           // demo v3.3: short pedalling breaks while calibrating (flag O)
 var DEMO_REVIEW = params.get('review') === '1';       // demo v3.2: the check flags up point 20 and down point 23 after saving
+var DEMO_FLAGS = (params.get('flags') || '').split(',').filter(function (k) { return /^[ud]\d+$/.test(k); });   // demo: &flags=u9,u10,d14: the check flags these until they are redone
 var DEMO_BEHIND = params.get('behind') === '1';       // demo v3.2: point 7 overshot: N,behind + U + B at point 8
 var DEMO_STUBBORN = params.get('stubborn') === '1';   // demo v3.2 (with &review=1): gear 20 stays flagged after redos
 
@@ -153,6 +155,7 @@ var state = {
   v33: false,          // [v3.3] S lines carry the flow step and step count (16 fields)
   newerLines: 0,       // [v3.3] status lines longer than this page knows (a newer bridge)
   place: null,         // [v3.3] step 1 on screen: {x: last X line, xOn: we switched the stream on}
+  v36: false,          // [v3.6] the bridge merges both passes and averages a redo with the readings before it
   sweepTap: false, sweepSent: null,   // (issue 4) the circle ends each half of the sweep: may it be tapped, and the last tap {pass, at}
   sweepNexts: 0,       // [v3.3] Next taps during the sweep (0 = going up, 1 = coming down)
   survey: null,        // [v3.3] Z line: {noise, pathLen, spot, offMedian, verdict}

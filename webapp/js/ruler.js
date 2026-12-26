@@ -201,6 +201,8 @@ function renderGearSheet() {
   setHidden('gsNote', live);   // (#109: why the buttons are off)
   setHidden('gsRedo', !canRedo && !story.unread);
   setHidden('gsGuess', !flagsG.length || story.unread);
+  var hint = state.v36 && canRedo && !story.unread ? 'A redo is averaged with the readings before it.' : 'Check on a ride: pedal in this gear and say what the console shows.';
+  if ($('gsHint').textContent !== hint) $('gsHint').textContent = hint;
   redo.disabled = guess.disabled = check.disabled = !live;
 }
 // Redo / best guess / a check ride of just this gear, from the sheet

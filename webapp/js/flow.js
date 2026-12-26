@@ -105,6 +105,7 @@ function renderFlow(active, placing, saved) {
   var f = flowNow();
   var btw = !f && betweenGears();   // (between two gears of an Improve pass the title stays, so nothing moves)
   setHidden('crumbs', !f && !btw);
+  $('topX').style.visibility = btw ? 'hidden' : '';   // (a few seconds while the bridge saves: nothing to leave yet)
   if (btw) {
     var bt = '<b>Improve · ' + (state.improving.done || []).length + ' of ' + state.improving.gears + ' done</b>';
     setHidden('crumbSegs', true); setHidden('crumbL', true);

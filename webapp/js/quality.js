@@ -82,7 +82,7 @@ function gearQuality() {
   for (p = 2; p <= GEARS; p++) if (up[p] && up[p - 1]) steps.push({ p: p, d: dist3(up[p], up[p - 1]) });
   var ms = median(steps.map(function (x) { return x.d; }).filter(fin));
   steps.forEach(function (x) {
-    if (fin(x.d) && fin(ms) && x.d < 0.6 * ms) {
+    if (!state.v36 && fin(x.d) && fin(ms) && x.d < 0.6 * ms) {   // (v3.6: the bridge merges the passes and judges this itself)
       mark(x.p - 1, 1, 'It is very narrow: the lever moves ' + Math.round(100 * x.d / ms) + '% as far to gear ' + x.p + ' as for most gears.',
         { pass: 'u', point: x.p, reason: 'narrow' });
     }
@@ -92,7 +92,7 @@ function gearQuality() {
   for (p = 2; p <= TOTAL_POINTS - 2; p++) if (up[p] && dn[p]) gaps.push({ p: p, d: dist3(up[p], dn[p]) });
   var mg = median(gaps.map(function (x) { return x.d; }).filter(fin));
   gaps.forEach(function (x) {
-    if (fin(x.d) && fin(mg) && x.d > Math.max(2 * mg, mg + 4)) {
+    if (!state.v36 && fin(x.d) && fin(mg) && x.d > Math.max(2 * mg, mg + 4)) {
       mark(x.p, 1, 'It starts in quite a different place going up and coming down (' + (x.d / mg).toFixed(1) + '\u00d7 the usual difference).',
         { pass: 'u', point: x.p, reason: 'gap' });
     }
@@ -143,6 +143,12 @@ function improveSummary(before) {
   if (moved.length) out.push(names(moved) + (moved.length === 1 ? ' changed' : ' changed') + ' with ' + (moved.length === 1 ? 'it' : 'them') + ' (neighbours share an edge).');
   return out.join(' ');
 }
+function refineSummary(imp) {
+  var d = imp.done || [];
+  if (!d.length) return 'Nothing changed.';
+  var more = improveSummary(imp.before);
+  return 'One more reading of gear' + (d.length === 1 ? ' ' : 's ') + (d.length === 1 ? d[0] : d.slice(0, -1).join(', ') + ' and ' + d[d.length - 1]) + ', averaged in.' + (more ? ' ' + more : '');
+}
 function pickedSummary(g, before, saved) {
   if (!saved) return 'Gear ' + g + ' left as it was.';   // (#119: skipped or cancelled)
   var now = qualityLevels(gearQuality()), moved = [];
@@ -167,7 +173,7 @@ function openGearList() {
       (state.improvedGears = state.improvedGears || {})[imp.picked] = true;
       state.sheetGear = imp.picked;
       note = (state.guessed || {})[imp.picked] && imp.guessOnly ? 'Gear ' + imp.picked + ': the bridge\u2019s best guess is in use.' : pickedSummary(imp.picked, imp.before, !!imp.savedAny);
-    } else note = improveSummary(imp.before);
+    } else note = (imp.refine || (state.v36 && !improveSummary(imp.before))) ? refineSummary(imp) : improveSummary(imp.before);
     state.improving = null;
     state.review = null; state.redoResult = null; state.fixPaused = false;   // (the pass is over: no queue left behind)
     backToHub(note);
@@ -223,6 +229,24 @@ function startImprove(pick, picked) {
   state.review = { items: edges, source: 'improve' };
   fixNext();
   render();
+}
+
+// [v3.6] Refine: another reading of four middle gears, where the console's lag is widest. The bridge averages
+// it with what it has, so it helps green gears too. Every other gear, the ones read least often first: a
+// redo measures where a gear starts going up and where it ends coming down, so four gears cover the stretch.
+var REFINE_N = 4;
+function refineGears() {
+  var reads = (flowRecord() || {}).reads || {}, all = [], out = [];
+  for (var g = LAG_FROM; g <= LAG_TO; g++) all.push(g);
+  all.sort(function (a, b) { return (reads[a] || 0) - (reads[b] || 0) || a - b; });
+  all.forEach(function (x) { if (out.length < REFINE_N && !out.some(function (y) { return Math.abs(x - y) < 2; })) out.push(x); });
+  return out.sort(function (a, b) { return a - b; });
+}
+function startRefine() {
+  var edges = [];
+  refineGears().forEach(function (g) { edges = edges.concat(gearRedoEdges(g)); });
+  startImprove(edges, 0);
+  if (state.improving) state.improving.refine = true;
 }
 
 function finishGearList() {

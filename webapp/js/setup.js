@@ -91,6 +91,10 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
     var names = redoList.length <= 3 ? 'gear' + (redoList.length === 1 ? ' ' : 's ') + redoList.join(redoList.length === 2 ? ' and ' : ', ') : fixable + ' gears';
     rows.push({ act: 'improve', dot: bad ? 'bad' : 'warn', t: 'Improve ' + names, s: (state.v35 ? fixable * 4 + ' taps · about ' : 'About ') + Math.max(1, Math.round(fixable * .6)) + ' min' });
   }
+  if (state.v36 && !noDown && !fixable) {
+    var rf = refineGears();
+    rows.push({ act: 'refine', dot: 'accent', t: 'Refine the middle gears', s: 'One more reading of ' + rf.slice(0, -1).join(', ') + ' and ' + rf[rf.length - 1] + ' · ' + rf.length * 4 + ' taps' });
+  }
   rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
   rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
   rows.push({ act: 'moved', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });
@@ -104,6 +108,7 @@ function renderSetupHub(q, bad, unsure, fixable, noDown, downs) {
 function setupHubAct(act) {
   state.hubNote = '';
   if (act === 'improve') startImprove();
+  else if (act === 'refine') startRefine();
   else if (act === 'down') sendDownCmd();
   else if (act === 'check') { state.gearList = null; startGearCheck(); if (state.check) state.check.fromHub = true; }
   else if (act === 'again') calibrateAgain();

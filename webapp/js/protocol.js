@@ -544,7 +544,7 @@ function onK(p) {
     state.upSaved = true;
     if (sNow && sNow.flags.T) setTapsKnown();
     state.fixHold = true;    // flagged gears wait until the down pass is done (or Later)
-    setFlowRecord({ downDone: false, checkDone: false });
+    setFlowRecord({ downDone: false, checkDone: false, reads: {} });
     try { if (navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } catch (e) {}
     cue('done');
   } else if (r.ok && !r.edit && v33 && state.learnFailed) {
@@ -648,6 +648,11 @@ function onF(p) {
       var picked = state.improving && state.improving.picked;   // #90: a gear the rider picked: only that gear
       // [v3.5] by taps: exactly the gears the rider was told, once each. A neighbour the check flags on the way
       // isn't pulled in (that never ends); the list at the end shows it.
+      // And a gear that looks good now (the redo next to it was enough) is left out.
+      if (state.v35 && !picked && !(state.improving && state.improving.refine)) {
+        var qNow = gearQuality();
+        rest = rest.filter(function (it) { return qNow[itemGear(it)].level > 0; });
+      }
       if (!state.v35) flagged.forEach(function (it) {
         if ((state.keptEdges || {})[fixKey(it)]) return;   // #53: kept as it is
         if (picked && itemGear(it) !== picked) return;
@@ -717,7 +722,7 @@ function onE(p) {
   // [v3.4] the firmware version (#V) and the capture mode (#A): not edits
   var vm = kind === 'ok' ? /^v3\.(\d+)$/.exec(text) : null;
   if (vm) {
-    state.v34 = +vm[1] >= 4; state.v35 = +vm[1] >= 5; state.vAskedAt = 0;
+    state.v34 = +vm[1] >= 4; state.v35 = +vm[1] >= 5; state.v36 = +vm[1] >= 6; state.vAskedAt = 0;
     logLine('Firmware ' + text + '.', 'sys');
     if (state.v34) sendCmd('#A,' + capturePref());
     if (state.v35) sendCmd('#H,' + (state.view === 'console' ? 1 : 0));   // [v3.5] the bridge's own text only while the Console is open
@@ -757,7 +762,7 @@ function onE(p) {
         state[list].push({ point: ed.point, x: ed.g.x, y: ed.g.y, z: ed.g.z });
         renderPoints();
       }
-      toast(text === 'save failed' ? 'Changed, but not stored on the bridge: flash write failed'
+      if (text === 'save failed' || !(ed.kind === 'R' && ed.pass === 'g')) toast(text === 'save failed' ? 'Changed, but not stored on the bridge: flash write failed'
         : ed.kind === 'R' ? 'Redone and saved' : 'Best guess used and saved');
     }
     logLine('Edit done' + (text ? ' (' + text + ')' : '') + '.', 'sys');
@@ -787,6 +792,8 @@ function noteRedo(ed) {
   var g = ed.point;
   (state.redoCount = state.redoCount || {})[g] = (state.redoCount[g] || 0) + 1;
   state.improving.done = (state.improving.done || []).concat(g);
+  var reads = (flowRecord() || {}).reads || {}; reads[g] = (reads[g] || 0) + 1;
+  setFlowRecord({ reads: reads });   // (Refine takes the gears read least often)
   state.redoLast = g + 1 <= TOTAL_POINTS - 2 ? { gear: g, at: Date.now() } : null;
 }
 
