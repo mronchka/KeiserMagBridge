@@ -525,16 +525,18 @@ function renderPointCheck(checking, s) {
   if (checking) {
     if (pass + n !== checkKey) {   // only rewrite the card when it changes
       checkKey = pass + n;
+      var tapNow = !!s.flags.T || gearPass(pass), then = tapNow ? ', then tap the circle.' : ', then hold it there.';   // (press mode: a redo waits for a tap)
       if (downP) {
         $('checkTitle').textContent = 'Gear ' + (n - 1) + ' (coming down): the reading keeps changing';
-        $('checkBody').textContent = 'To redo it: move the lever UP above gear ' + (n - 1) + ', then down to where the console first shows gear ' + (n - 1) + ', then hold it there.';
+        $('checkBody').textContent = 'To redo it: move the lever UP above gear ' + (n - 1) + ', then down to where the console first shows gear ' + (n - 1) + then;
         $('btnRedo').textContent = 'Redo gear ' + (n - 1);
       } else {
-        $('checkTitle').textContent = 'Point ' + n + ': the reading keeps changing';
+        $('checkTitle').textContent = (n === 1 ? 'The bottom' : n >= TOTAL_POINTS ? 'The top' : 'Gear ' + n) + ': the reading keeps changing';
         $('checkBody').textContent = n >= TOTAL_POINTS
           ? 'To redo it: push the lever back down a little, then all the way up again and hold.'
-          : 'To redo it: move the lever DOWN below gear ' + n + ', then up to where the console first shows gear ' + n + ', then hold it there.';
-        $('btnRedo').textContent = 'Redo point ' + n;
+          : n === 1 ? 'To redo it: push the lever all the way down' + then
+          : 'To redo it: move the lever DOWN below gear ' + n + ', then up to where the console first shows gear ' + n + then;
+        $('btnRedo').textContent = n === 1 ? 'Redo the bottom' : n >= TOTAL_POINTS ? 'Redo the top' : 'Redo gear ' + n;
       }
       setHidden('checkDrift', false);
       $('checkDrift').textContent = 'It kept changing for 15 seconds, so the bridge stopped waiting.';
