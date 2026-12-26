@@ -31,7 +31,9 @@ function renderRide() {
   setHidden('chipH', !f.H);
   setHidden('chipG', !f.G);
   setHidden('chipY', !(f.Y || diag.phase === 'dumping'));
-  $('chipHText').textContent = 'Hold, off ' + fmt(s ? s.off : NaN, 1) + ' µT';
+  // H stays on while the reading is off the path, but the bridge holds the gear only at first
+  var offLong = !!f.H && !!state.offSince && Date.now() - state.offSince >= OFFPATH_HOLD_MS;
+  $('chipHText').textContent = (offLong ? 'Off path, ' : 'Hold, off ') + fmt(s ? s.off : NaN, 1) + ' µT';
 
   gearEl.className = 'gear';
   note.className = 'gear-note';
@@ -78,7 +80,8 @@ function renderRide() {
     note.textContent = 'Not pedalling — showing the last gear';
   } else if (s.flags.H) {
     gearEl.classList.add('hold');
-    note.textContent = 'Holding last good gear (off ' + fmt(s.off, 1) + ' µT)';
+    note.textContent = offLong ? 'Gear and watts may be off. Has the bridge moved?'
+      : 'Holding last good gear (off ' + fmt(s.off, 1) + ' µT)';
     note.classList.add('warn');
   } else if (s.cal !== 0) {
     note.textContent = 'Calibration in progress';

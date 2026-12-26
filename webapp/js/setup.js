@@ -65,7 +65,8 @@ function renderSetupHub(q, bad, unsure, fixable, noDown) {
   }
   if (noDown) rows.push({ act: 'down', dot: 'accent', t: 'Back down through the gears', s: 'About 5 min · recommended' });
   rows.push({ act: 'check', dot: 'accent', t: 'Check a few gears as you ride', s: '3 min' + ((flowRecord() || {}).checked ? '' : ' · not done yet') });
-  rows.push({ act: 'again', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });
+  rows.push({ act: 'again', dot: 'none', t: 'Calibrate again', s: 'Bridge in the same spot · about 15 min' });
+  rows.push({ act: 'moved', dot: 'none', t: 'Moved the bridge? Start over', s: 'About 15 min' });
   var connected = state.conn === 'connected' && !!state.homeRead;
   var more = '<div class="su-kick">Make it better</div><div class="su-rows">' + rows.map(function (r) {
     return '<button class="su-row" type="button" data-su="' + r.act + '"' + (connected ? '' : ' disabled') + '><span class="su-dot ' + r.dot + '"></span>' +
@@ -79,5 +80,6 @@ function setupHubAct(act) {
   else if (act === 'down') sendDownCmd();
   else if (act === 'check') { state.gearList = null; startGearCheck(); if (state.check) state.check.fromHub = true; }
   else if (act === 'again') calibrateAgain();
+  else if (act === 'moved') { calibrateAgain(); state.movedStart = true; }
   render();
 }

@@ -238,7 +238,7 @@ function setConn(c, msg, isErr) {
       // status line after reconnecting decides (onFlowStatus)
       if (was === 'connected' && hadS) state.placeWas = !!state.place;
       state.place = null;
-      state.calSeen = false; state.uncalSince = 0;
+      state.calSeen = false; state.uncalSince = 0; state.offSince = 0;
       state.behind = null; state.fList = null; state.overshoot = null; state.stallSince = 0;
       clearTimeout(state.fTimer);           // (a readback still wanted is asked for again after reconnecting)
       state.checkpointAnswered = 0;         // an answer that may not have gone out: ask again

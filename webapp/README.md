@@ -26,7 +26,7 @@ Web Bluetooth only works on secure pages: `https://`, or `http://localhost` on a
 1. Power the bridge. Open the page and tap **Connect**. Pick "Keiser M3 Bridge" in the list.
    The page turns on the status stream automatically and keeps the screen awake where the browser allows it.
 2. **Ride** tab: mount the phone and ride. If it says "Not calibrated", go to Calibrate first.
-   An amber gear means the bridge is holding the last good gear because the reading is off-path.
+   An amber gear means the reading is off the calibrated path. The bridge holds the last good gear for about 2 seconds, then uses the live reading, and the note changes to "Gear and watts may be off. Has the bridge moved?"
 3. **Calibrate** tab: a short walkthrough explains the steps one page at a time (tap **Continue** or swipe). On the last page tap **Start calibration** and follow the prompt for each of the 25 points:
    - Point 1: push the gear lever all the way down.
    - Points 2 to 24: move the lever up until the console first shows the next gear, then stop pedalling.
@@ -113,7 +113,7 @@ The Calibrate tab is now **Setup** (the tab bar has icons).
   - a status: Ready to ride (going up only), Tuned (up and down), or Dialled in (no gear flagged and a gear check done);
   - "Set up <date> on this phone";
   - the 24 gears as full-size buttons;
-  - "Make it better": Redo gears N and M / Back down through the gears / Check a few gears as you ride / Moved the bridge? Start over.
+  - "Make it better": Redo gears N and M / Back down through the gears / Check a few gears as you ride / Calibrate again (same spot) / Moved the bridge? Start over (also tells the bridge, `#M`).
 - **Tapping any gear** opens its sheet:
   - a one-line verdict;
   - the ruler: the gear along the lever among its neighbours (positions are distances along the path through the up points), its coming-down copy dashed underneath, a "usual size" bracket when it's narrow, "off the line", the bridge's best guess, and "starts in here" when its start didn't reach the phone;

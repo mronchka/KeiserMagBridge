@@ -185,6 +185,7 @@ function onS(p) {
   // uncalibrated lines once calibrated has been seen on this connection.
   if (gear > 0 && flags.V) { state.calSeen = true; state.uncalSince = 0; state.lastGear = gear; }
   else if (!state.uncalSince) state.uncalSince = state.sAt;
+  if (!flags.H) state.offSince = 0; else if (!state.offSince) state.offSince = state.sAt;
   // [v3.2] N,behind and the overshoot redo belong to one point
   if (state.behind && (state.behind.step !== s.step || state.behind.pass !== s.pass || cal === 0)) state.behind = null;
   if (state.nstuck && (state.nstuck.step !== s.step || state.nstuck.pass !== s.pass || cal === 0)) state.nstuck = null;

@@ -69,6 +69,7 @@ var BOTTOM_FLASH_MS = 2500;  // ... the bottom (point 1) longer: it is taken mom
 // [v3.2] down pass: down points 23 .. 2 (step 22 .. 1); point 24 has no down reading
 var DOWN_FIRST_STEP = 22;
 var DOWN_POINTS = 22;
+var OFFPATH_HOLD_MS = 2500;  // flag H: the bridge keeps the last gear for its first 2 s only (until the next pedal turn), then uses the live reading
 var UNCAL_HOLD_MS = 2000;    // once calibrated was seen, "Not calibrated" needs 2 s of uncalibrated S lines
 var EDIT_TIMEOUT_MS = 8000;  // [v3.2] no E line after a # command: give up waiting
 // [v3.5] #R,g: a whole gear redone by taps, in stages g1 (tap in the gear below), g2 (where it first
@@ -169,6 +170,8 @@ var state = {
   calSeen: false,      // a calibrated S line was seen on this connection
   uncalSince: 0,       // first of the current run of uncalibrated S lines
   lastGear: 0,         // last calibrated gear
+  offSince: 0,         // first of the current run of S lines with flag H (off the calibrated path)
+  movedStart: false,   // "Moved the bridge? Start over": tell the bridge (#M) when that calibration starts
   lastTurn: null,      // last T line
   tShown: 0            // T lines logged since Turns was last toggled
 };

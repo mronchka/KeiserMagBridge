@@ -37,6 +37,10 @@ $('calStart').addEventListener('click', function () {
 $('placeNext').addEventListener('click', function () {
   state.chapterUpSeen = false;
   closePlace(true);
+  // the bridge was moved: say so before 'c', so nothing from the old spot steers the new points
+  // (homeWalk: not if the rider backed out of that start over)
+  if (state.movedStart && state.homeWalk) sendCmd('#M');
+  state.movedStart = false;
   onCalStarted();
   send('c');
   render();

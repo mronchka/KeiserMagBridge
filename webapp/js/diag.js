@@ -75,12 +75,13 @@ function onY(p) {
 function onD(line) {
   var d = diag.dump;
   if (diag.phase !== 'dumping' || !d || !d.begun) return true; // not expecting: ignore quietly
+  d.lastAt = Date.now();   // every line is a sign of life: a slow link takes over 20 s for 64 of them
   var p = line.split(',');
   if (p.length < 6 || p[1] === '' || p[2] === '' || p[3] === '' || p[4] === '' || p[5] === '') { d.bad++; return false; }
   var x = +p[1], y = +p[2], z = +p[3], r = +p[4], dt = +p[5];
   if (x !== x || y !== y || z !== z || r !== r || dt !== dt) { d.bad++; return false; }
   d.x.push(x); d.y.push(y); d.z.push(z); d.r.push(r); d.dt.push(dt);
-  if ((d.x.length & 63) === 0) { d.lastAt = Date.now(); scheduleDumpRender(); }
+  if ((d.x.length & 7) === 0) scheduleDumpRender();
   return true;
 }
 
