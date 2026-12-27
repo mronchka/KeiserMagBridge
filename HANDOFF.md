@@ -2,12 +2,12 @@
 
 For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" and "v3.7 additions") and the v3.6 and v3.7 parts of `bench/NOTES.md`.
 
-**Work on branch `claude/project-thread-jywxjf`.** It holds everything below: firmware v3.7, the page with its new look (build v3.7-2026-12-26.1) and this file. It contains `fix/review-2026-12-26` and `claude/project-thread-b4kguk` (the new look). `main` does not.
+**Work on branch `claude/project-thread-jywxjf`.** It holds everything below: firmware v3.7, the page with its new look (build v3.7-2026-12-26.2, with the average power tracker and power zones) and this file. It contains `fix/review-2026-12-26` and `claude/project-thread-b4kguk` (the new look). `main` does not.
 
 ## In short
 - A CLUE board (nRF52840) reads the bike's magnets, works out gear and cadence, and sends power to Zwift on an iPad. A phone page (Web Bluetooth, used in Bluefy on the iPhone) does setup, calibration and diagnostics.
 - **On the bike as far as we know:** firmware v3.5. **Live page:** build v3.5-2026-10-27.1, from `main`.
-- **Ready but never run on the board or an iPhone:** firmware v3.7 (v3.6 plus the "board moved" warning) and page build v3.7-2026-12-26.1. v3.6 was never flashed; Mike asked for one flash with everything.
+- **Ready but never run on the board or an iPhone:** firmware v3.7 (v3.6 plus the "board moved" warning) and page build v3.7-2026-12-26.2. v3.6 was never flashed; Mike asked for one flash with everything.
 - **Next step:** Mike flashes v3.7 and tries it on the bike. Then he decides whether the new page goes live.
 - **Open question to Mike:** put the new page live now, or after he has tried v3.7? My advice was to flash first. He hasn't answered.
 
@@ -120,7 +120,7 @@ From the repo root (`py -3` on Windows):
 |---|---|
 | `python3 bench/tests/run_all.py` | All PC tests, 12 files, 2–3 min. All pass |
 | `python3 bench/tests/host_board.py` | The sketch's own C++ on the PC against the model, 8 scenarios, ~9 s. Needs g++ |
-| `node bench/tests/app_harness/<name>.js` | The page. 10 scripts pass; `replay_board_log.js` needs a log |
+| `node bench/tests/app_harness/<name>.js` | The page. 11 scripts pass; `replay_board_log.js` needs a log |
 | `py -3 bench/tests/hil_board_all.py COM3 --quick` | On the real board, ~4.5 min. **Erases the calibration**, but backs it up first and puts it back. New, not run yet |
 
 - A firmware change goes into both the sketch and `bench/tests/fw_model.py`; `host_board.py` shows if they differ.
@@ -152,4 +152,4 @@ Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_7 <output folder>`. It 
 | `app-refactor` | The page before this work; already contained |
 | `calibration-redesign-v3-1`, `product-page` | Older; not touched |
 
-The preview site is a separate repo, `mronchka/keisermagbridge-preview`. Since 2026-12-26 it shows the new look (build v3.6-2026-12-26.5), without the "board moved" screens.
+The preview site is a separate repo, `mronchka/keisermagbridge-preview`. Since 2026-12-26 it shows the new page (build v3.7-2026-12-26.2, "board moved" screens included).
