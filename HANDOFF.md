@@ -2,14 +2,14 @@
 
 For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" and "v3.7 additions") and the v3.6 and v3.7 parts of `bench/NOTES.md`.
 
-**Work on branch `claude/project-thread-jywxjf`.** It holds everything below: firmware v3.7, the page with its new look (build v3.7-2026-12-26.2, with the average power tracker and power zones) and this file. It contains `fix/review-2026-12-26` and `claude/project-thread-b4kguk` (the new look). `main` does not.
+**Work on branch `claude/project-thread-jywxjf`.** It holds everything below: firmware v3.7, the page with its new look (build v3.7-2026-12-26.2, with the average power tracker and power zones) and this file. It contains `fix/review-2026-12-26` and `claude/project-thread-b4kguk` (the new look). `main` had the same on 2026-12-27.
 
 ## In short
 - A CLUE board (nRF52840) reads the bike's magnets, works out gear and cadence, and sends power to Zwift on an iPad. A phone page (Web Bluetooth, used in Bluefy on the iPhone) does setup, calibration and diagnostics.
-- **On the bike as far as we know:** firmware v3.5. **Live page:** build v3.5-2026-10-27.1, from `main`.
-- **Ready but never run on the board or an iPhone:** firmware v3.7 (v3.6 plus the "board moved" warning) and page build v3.7-2026-12-26.2. v3.6 was never flashed; Mike asked for one flash with everything.
-- **Next step:** Mike flashes v3.7 and tries it on the bike. Then he decides whether the new page goes live.
-- **Open question to Mike:** put the new page live now, or after he has tried v3.7? My advice was to flash first. He hasn't answered.
+- **On the board since 2026-12-27:** firmware v3.7, flashed over USB from Mike's laptop at his request. It starts, `#V` answers v3.7, all 49 stored calibration lines are the same as before, `p` says 0 lines dropped, also after a Bluetooth connection from the laptop.
+- **Live page since 2026-12-27:** build v3.7-2026-12-26.2, from `main`. Mike asked for it to go live if the flash worked. The page before it is `main` at `b7af749`.
+- **Not tested yet:** the page in Bluefy with v3.7, Zwift, both connected at once, calibrating or riding on v3.7, the wireless update. The "board moved" check says `wait` until there is one new calibration.
+- **Next step:** Mike does one full calibration, up and down, then a ride of 10 minutes or more.
 
 ## Where things are
 You don't need the claude.ai Project or the older chats; what matters from them is in this repo.
@@ -58,7 +58,7 @@ Issues #91 and #92; also #13. This took three rounds to fix.
 - A piece must not be longer than the phone's MTU minus 3. The page must go on joining pieces and splitting on `\n`.
 
 **Not proven yet.** v3.6 changes this very code. The PC build shows whole lines at 20 and 125 bytes, but its Bluetooth is a stand-in. After flashing:
-- run `py -3 bench/ble_burst_test.py` from a PC with Bluetooth: expect every `Q` line whole and none glued;
+- run `py -3 bench/ble_burst_test.py` from a PC with Bluetooth: expect every `Q` line whole and none glued. On 2026-12-27 it said "pieces were lost", but the script was wrong: it took the flags in whole status lines (`VA,0`) for glued lines, and stopped waiting after 8 s when a readback took about 11 s. Both are fixed; the fixed script hasn't run against the board. One full 49-line readback did arrive whole;
 - send `p`: it gives the packet size and `<n> lines dropped`, which should be 0;
 - if the bigger packets need more radio memory than there is, `Bluefruit.begin()` fails and the sketch starts it again with the old size. That second start has never run on a board;
 - no phone calibration export since v3.5 has confirmed #91/#92 on the iPhone. The next one should show 25 of 25 up points and 22 of 22 down.
@@ -94,7 +94,7 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 
 ## What's left
 **On the bike, in this order**
-1. Flash: double-tap reset, drag `KeiserMagBridge_v3_7/release/KeiserMagBridge_v3_7.uf2` onto CLUEBOOT. The calibration should stay. To go back: `KeiserMagBridge_v3_6.uf2` or `KeiserMagBridge_v3_5.uf2` in `KeiserMagBridge_v3_6/release/`.
+1. Done 2026-12-27: flash v3.7. To flash again without the button: open the board's port (COM3) at 1200 baud, which starts the bootloader (it came up as COM4), then `adafruit-nrfutil dfu serial` with the `_wireless.zip` and `--singlebank`. Or double-tap reset and drag the `.uf2` onto CLUEBOOT (only this way can the firmware on the board be copied off first). To go back: `KeiserMagBridge_v3_6.uf2` or `KeiserMagBridge_v3_5.uf2` in `KeiserMagBridge_v3_6/release/`.
 2. `#V` answers `E,ok,v3.7`. `p` says "passes merged" if there is a down pass.
 3. Zwift and the phone connect together; then the Bluetooth checks above.
 4. A full up and down calibration, then redo one red gear. Do others change? This calibration also saves the crank's pulses for the moved-board check ("Crank pulses saved…": each number should be 12 or more).
@@ -102,7 +102,7 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 6. Try the new page. Are the small hint lines readable while pedalling?
 7. The wireless update once: `#U`, button A within 20 s, then Nordic's DFU app with `KeiserMagBridge_v3_7_wireless.zip`.
 
-**Then:** publish the page if Mike agrees (merge to `main`), and close the issues that are fixed.
+**Then:** close the issues that are fixed by the published page (#93–#120, #3, #42), with Mike's OK.
 
 **Not done**
 - Review bug 7 (`docs/2026-12-26/review.md`): one line buffer shared between tasks in the firmware (it could mix lines, never seen). Needs Mike's OK, and best after v3.7 has been on the bike.
@@ -148,7 +148,7 @@ Then `T=<folder> bench/build_linux.sh KeiserMagBridge_v3_7 <output folder>`. It 
 | `claude/project-thread-jywxjf` | Newest. Continue here |
 | `fix/review-2026-12-26` | The handoff as first written; already contained in the branch above |
 | `fw/v3.6` | Firmware only; already contained in the branch above |
-| `main` | The live page and firmware v3.5 |
+| `main` | The live page and firmware v3.7, same as the branch above on 2026-12-27 |
 | `app-refactor` | The page before this work; already contained |
 | `calibration-redesign-v3-1`, `product-page` | Older; not touched |
 

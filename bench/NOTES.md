@@ -388,7 +388,7 @@ Expectation changes, all because of intended v3.3 behaviour:
 - **`hil_replay.py --all --model-only`:** all 5 scenarios match (the model directly vs through `#I`/`#S`).
 - **C2 on the v3.2b calibration:** flags 15, 17 and 19 (the test now accepts 15 plus at most 2 more).
 
-## v3.6 (2026-12-26, compiled, NOT uploaded; v3.5 is on the board)
+## v3.6 (2026-12-26, never on the board by itself; part of v3.7)
 
 Specification: `bench/PROTOCOL.md`, "v3.6 additions". The previous firmware is in `bench/backups/KeiserMagBridge_v3_5.as-flashed.2026-10-25.ino`.
 
@@ -412,7 +412,7 @@ The last row is `test_v36.py` A3. On the two real calibrations with a down pass,
 
 **Compile:** 230 kB flash (28 %), 163 kB RAM (68 %).
 
-## v3.7 (2026-12-26, compiled, NOT uploaded; v3.5 is on the board)
+## v3.7 (2026-12-26; on the board since 2026-12-27)
 
 v3.6 plus the "board moved" warning, so there is one version to flash. Specification: `bench/PROTOCOL.md`, "v3.7 additions". The v3.6 and v3.5 files stay in `KeiserMagBridge_v3_6/release/`.
 

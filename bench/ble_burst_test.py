@@ -60,7 +60,10 @@ async def main():
             await send("p")
             await asyncio.sleep(0.05)
             await send("k")
-            await asyncio.sleep(8.0)                       # let it all come out
+            want, until = 2 * (r + 1), time.time() + 45    # let it all come out: both ends seen, or 45 s
+            while time.time() < until and sum(l.startswith(("Q,end", "Q,none")) for _, l in lines) < want:
+                await asyncio.sleep(0.25)
+            await asyncio.sleep(1.0)
         await send("0")
         await asyncio.sleep(1.0)
         await cl.stop_notify(NUS_TX)
@@ -70,7 +73,8 @@ async def main():
             for t, l in lines:
                 fh.write(f"{t:9.3f}  {l}\n")
     # ---- checks
-    glued = [l for _, l in lines if MID_START.search(l)]
+    # (a whole S line is fine as it is: its flags can end in A, and "A,0" looks like the start of a line)
+    glued = [l for _, l in lines if MID_START.search(l) and not (l.startswith("S,") and len(l.split(",")) == 16)]
     s_bad = [l for _, l in lines if l.startswith("S,") and len(l.split(",")) != 16]
     q_up = sum(1 for _, l in lines if re.match(r"Q,\d+,-?[\d.]+,-?[\d.]+,-?[\d.]+$", l))
     q_down = sum(1 for _, l in lines if re.match(r"Q,down,\d+,-?[\d.]+,-?[\d.]+,-?[\d.]+$", l))
