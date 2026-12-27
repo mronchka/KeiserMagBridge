@@ -938,3 +938,11 @@ button.tile .v, button.tile .u { display: block; }
 .ds-bar { height: 10px; margin-top: 12px; border-radius: 5px; background: var(--surface2); overflow: hidden; }
 .ds-bar > i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--ok); transition: width .3s var(--ease); }
 @media (orientation: landscape) and (max-height: 500px) { #view-ride .drift-card { grid-column: 1 / -1; flex-direction: row; align-items: center; margin: 0; padding: 6px 14px; } #view-ride .drift-card > div:first-child { flex: 1; } .drift-btns .btn { white-space: nowrap; } }
+
+/* ---------- rides: the list, and the dark screen of a phone that stays on the bike ---------- */
+.ride-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ride-item .rec-sum { margin: 2px 0 0; color: var(--muted); }
+.ride-item .btn { flex: none; min-height: 48px; min-width: 92px; }
+#darkScreen { position: fixed; inset: 0; z-index: 90; background: #000; }
+#darkScreen[hidden] { display: none; }
+#darkText { position: absolute; color: #6e6e73; font-size: 1.1rem; font-weight: 600; }

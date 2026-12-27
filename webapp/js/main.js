@@ -348,6 +348,7 @@ renderPoints();
 renderResult();
 renderSaved();
 renderDiag();
+ridesOpen();
 if (DEMO) {
   setConn('idle');
   logLine('Demo mode: no Bluetooth. URL options: &v3=1 firmware v3.3 (&v32=1 for v3.2, &v31=1 for v3.1), &review=1 flag two points after saving, &behind=1 an overshoot at point 8, &rest=1 short pedalling breaks, &uncal=1 start uncalibrated, &fast=1 short steps. See README.', 'sys');

@@ -164,6 +164,7 @@ function checkAnswer(consoleGear) {
   c.results.push({ label: st.label, target: st.gear, pace: st.pace, app: app, console: consoleGear, rpm: rpm });
   // [v3.3] the bridge echoes it to USB (J line) so the results land in the bike log
   if (state.v33 && state.conn === 'connected') sendCmd('#J,check,' + app + ',' + consoleGear + ',' + rpm);
+  rideNote('gear check,bridge ' + app + ',console ' + consoleGear + ',' + rpm + ' rpm');
   c.picking = false;
   c.activeMs = 0; c.lastTick = 0; c.seenGear = 0; c.steadySince = 0; c.askGear = 0; c.askRpm = 0;   // the next check waits afresh
   if (c.idx + 1 < list.length) c.idx++;

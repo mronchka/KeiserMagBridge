@@ -139,6 +139,7 @@ function openGatt() {
     current();
     linkGen++;
     writeChain = Promise.resolve();
+    retryStop();
     setConn('connected');
     send('1', true); // status stream on
   }).catch(function (e) {
@@ -154,6 +155,7 @@ function reconnect() {
   if (DEMO) { demoConnect(); return; }
   if (!device) { connectClick(); return; }
   openGatt().catch(function (e) {
+    if (retrySoon()) { setConn('disconnected', 'Can’t reach the bridge yet. Trying again by itself.'); return; }   // (this phone stays on the bike)
     // The next tap opens the chooser again (another bridge, or this one after it restarted).
     try { device.removeEventListener('gattserverdisconnected', onGattDisconnected); } catch (x) {}
     device = null;
@@ -165,7 +167,9 @@ function onGattDisconnected() {
   rxChar = null;
   linkGen++;
   if (!userDisconnect && state.conn === 'connected') cue('lost');
-  var msg = userDisconnect ? 'Disconnected.' : 'Connection lost. Tap Reconnect.';
+  var again = !userDisconnect && state.conn !== 'connecting' && retrySoon();
+  var msg = userDisconnect ? 'Disconnected.' : again ? 'Connection lost. Trying again by itself.' : 'Connection lost. Tap Reconnect.';
+  if (userDisconnect) retryStop();
   userDisconnect = false;
   if (state.conn !== 'connecting') setConn('disconnected', msg, false);
 }
@@ -217,6 +221,7 @@ function setConn(c, msg, isErr) {
       card.classList.remove('show');
       hb.hidden = false;
       keepAwake(true);
+      rideNote('connected');
       logLine(DEMO ? 'Connected to simulator.' : 'Connected.', 'sys');
       break;
     case 'disconnected':
@@ -259,7 +264,8 @@ function setConn(c, msg, isErr) {
       if (state.edit) { clearTimeout(state.edit.timer); if (!state.edit.started) state.edit = null; }
       state.lastTurn = null;
       renderTurnInfo();
-      keepAwake(false);
+      keepAwake(awakeWanted());
+      if (was === 'connected') rideNote('connection lost');
       logLine(msg || 'Disconnected.', 'sys');
       diagOnDisconnect();
       if (state.q) { clearTimeout(state.q.timer); state.q = null; }
@@ -290,7 +296,7 @@ function keepAwake(on) {
       navigator.wakeLock.request('screen').then(function (wl) {
         wakePending = false;
         // dropped while the request was pending: nothing to keep awake for
-        if (state.conn !== 'connected') { wl.release().catch(function () {}); return; }
+        if (!awakeWanted()) { wl.release().catch(function () {}); return; }
         wakeLock = wl;
         wl.addEventListener('release', function () { if (wakeLock === wl) wakeLock = null; });
       }).catch(function () { wakePending = false; });
@@ -301,6 +307,6 @@ function keepAwake(on) {
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible' && state.conn === 'connected') keepAwake(true);
+  if (document.visibilityState === 'visible' && awakeWanted()) keepAwake(true);
   if (document.visibilityState === 'visible') checkPageVersion();   // [v3.3] a tab left open keeps old code
 });

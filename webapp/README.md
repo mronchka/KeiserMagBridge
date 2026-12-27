@@ -189,6 +189,22 @@ A v3.7 bridge (`E,ok,v3.7`) compares the crank magnet's signal with the calibrat
 
 `&v37=1` tries it in the simulator: `&moved=1` the bridge has moved, `&moved=0` it asks but hasn't, `&moved=up` the lever isn't down the first time.
 
+### Rides, recorded by themselves
+
+In `js/rides.js`, on every phone unless switched off under **More › Rides**. Nothing is sent to the bridge except the quiet calibration read Setup also does, once per connection.
+
+- **A ride** starts with the first pedal turn, once there are 20 seconds of pedalling. After 2 minutes without pedalling nothing more is written; after 15 minutes (or as long without a link, or with the page closed) the next pedalling is a new ride. Calibrating is not a ride.
+- **Written every 10 seconds** to IndexedDB (`m3bridge-rides`), so closing the browser loses at most that. An hour is about 0.2 MB. Nothing is ever removed to make room: if the phone is full, Ride says "Ride not saved", the page keeps the lines and tries again. Clearing the browser's site data deletes the rides.
+- **Only while the page is on screen.** A locked phone, or another app in front, stops it.
+- **Share / Download** puts the rides not exported yet in one file, `keiser-rides-YYYY-MM-DD-HHMM.csv`; **Download all rides again** has everything. Exporting removes nothing.
+- **This phone stays on the bike** (`m3bridge.stay`, off by default): reconnects by itself after a drop, keeps the screen on, and goes dark after 3 minutes without pedalling or a touch. Off elsewhere, because the bridge has room for two connections and a second phone that keeps reconnecting could take Zwift's. After a reload or a restart of the phone the bridge has to be picked once more: a page may not do that by itself.
+
+The file has a header per ride (`# ride: <start, UTC>`), then a line for every change, at most 4 a second: `t_s,gear,resistance,watts,cadence,off_path_uT,flags,source`. Lines starting with `#<seconds>,` are events: `B,...` (each moved-board comparison's numbers, firmware v3.7), `calibration,...` (the points in use), `K,...`, `gear check,...`, `connection lost`, `connected`, `reopened`, `firmware,...`. The raw magnet readings are not in it: from v3.1 the bridge sends those per turn over USB only.
+
+With `?demo=1` rides go to a database of their own.
+
+- `node bench/tests/app_harness/demo_rides.js`: when a ride starts, pauses, ends and carries on, storage that refuses, the export, and a phone that stays on the bike.
+
 ## Saved runs and export
 
 Calibrations and diagnostic recordings are kept in this browser's storage on the phone (up to about 4 MB; when it is full the oldest are removed and the page says so). They are listed under **More › Saved runs**. Each one has:
@@ -221,6 +237,7 @@ Saved data stays on that phone and in that browser only. Export anything you wan
 | `js/gearcheck.js` | Gear check (step 6) |
 | `js/quality.js` | The gear list at the end of a calibration: per-gear quality (green / yellow / red) and the guided Improve pass |
 | `js/storage.js` | Saved runs (localStorage), CSV, Share / Download / Copy, the flow record behind the resume offers |
+| `js/rides.js` | Rides recorded by themselves (IndexedDB), the Rides page and its export, "This phone stays on the bike" |
 | `js/diag.js` | Diagnostic recording (`G` / `M` / `Y` / `D`) and the guided run |
 | `js/render/ride.js`, `calibrate.js`, `diagnose.js`, `console.js` | One file per screen |
 | `js/main.js` | Button wiring and boot; `window.M3Bridge` (test hooks). Loaded last |

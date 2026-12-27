@@ -78,7 +78,7 @@ function handleLine(raw) {
     switch (m[1]) {
       case 'S': ok = onS(parts); break;
       case 'C': ok = onC(parts); break;
-      case 'K': ok = onK(parts); break;
+      case 'K': ok = onK(parts); if (ok) rideNote(line); break;
       case 'A': ok = onA(parts); break;
       case 'U': ok = onU(parts); break;
       case 'Q': ok = onQ(parts); break;
@@ -93,7 +93,7 @@ function handleLine(raw) {
       case 'E': ok = onE(parts); break;
       case 'X': ok = onX(parts); break;
       case 'Z': ok = onZ(parts); break;
-      case 'B': ok = onB(parts); break;   // [v3.7] has the bridge moved?
+      case 'B': ok = onB(parts); if (ok) rideMovedLine(line); break;   // [v3.7] has the bridge moved?
       case 'J': ok = true; break;   // [v3.3] echo of our #J (gear check results), for the USB log
     }
   } catch (e) { console.warn('parse error', line, e); ok = false; }
@@ -170,6 +170,7 @@ function onS(p) {
   state.s = s;
   state.sAt = Date.now();
   if (cal === 0) powerSample(s.watts);
+  rideSample(s);
   // Firmware level, latched until disconnect, only from lines of the exact length.
   if (src && ((n >= 12 && n <= 14) || v33line)) state.v3 = true;
   if (src && (n === 13 || n === 14 || v33line) && fin(s.lturns)) state.v31 = true;   // [v3.1] 13th field lturns

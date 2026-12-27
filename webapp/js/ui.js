@@ -59,6 +59,7 @@ function render() {
   renderGearSheet();
   renderDrift();
   renderPower();
+  renderRideChip();
   renderBadge();
 }
 
@@ -190,21 +191,22 @@ function toast(msg) {
 // Tabs
 // ===================================================================
 function showView(v) {
-  if (['ride', 'cal', 'more', 'saved', 'diag', 'console'].indexOf(v) < 0) v = 'ride';
+  if (['ride', 'cal', 'more', 'rides', 'saved', 'diag', 'console'].indexOf(v) < 0) v = 'ride';
   var was = state.view;
   state.view = v;
   // [v3.5] the bridge's own text (prompts, help) only while the Console is open
   if (state.v35 && state.conn === 'connected' && (was === 'console') !== (v === 'console')) sendCmd('#H,' + (v === 'console' ? 1 : 0));
-  var views = { ride: 'view-ride', cal: 'view-cal', more: 'view-more', saved: 'view-saved', diag: 'view-diag', console: 'view-console' };
+  var views = { ride: 'view-ride', cal: 'view-cal', more: 'view-more', rides: 'view-rides', saved: 'view-saved', diag: 'view-diag', console: 'view-console' };
   Object.keys(views).forEach(function (k) { $(views[k]).classList.toggle('active', k === v); });
   document.body.setAttribute('data-view', v);
   if (was !== v) $('main').scrollTop = 0;
-  var tab = v === 'saved' || v === 'diag' || v === 'console' ? 'more' : v;   // (these three open from More)
+  var tab = v === 'rides' || v === 'saved' || v === 'diag' || v === 'console' ? 'more' : v;   // (these four open from More)
   Array.prototype.forEach.call(document.querySelectorAll('nav button'), function (b) {
     b.setAttribute('aria-selected', b.getAttribute('data-view') === tab ? 'true' : 'false');
   });
   if (v === 'console') { var log = $('log'); logStick = true; log.scrollTop = log.scrollHeight; }
   try { localStorage.setItem('m3bridge.view', v); } catch (e) {}
+  if (v === 'rides') renderRides();
   applyCalFocus();
   renderBadge();
 }

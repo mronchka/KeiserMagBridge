@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.7-2026-12-26.2';
+  var APP_BUILD = 'v3.7-2026-12-27.1';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,7 +20,7 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-26.2">
+<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-27.1">
 </head>
 <body>
 
@@ -68,6 +68,7 @@
       <span class="chip" id="chipP" hidden><span id="chipPText">Pod</span></span>
       <span class="chip" id="chipZ"><span id="chipZText">Zwift</span></span>
       <span class="chip" id="chipV"><span id="chipVText">Calibrated</span></span>
+      <span class="chip" id="chipR" hidden><span id="chipRText">Saving ride</span></span>
       <span class="chip bad" id="chipS" hidden>Saturated</span>
       <span class="chip warn" id="chipH" hidden><span id="chipHText">Off-path hold</span></span>
       <span class="chip bad" id="chipG" hidden>Recording</span>
@@ -413,12 +414,29 @@
       <button class="row" id="autoToggle" type="button" role="switch" aria-checked="mixed"><span class="t" id="autoToggleT">Auto-capture</span><span class="switch" aria-hidden="true"></span></button>
     </div>
     <div class="list">
+      <button class="row" type="button" data-view="rides"><span><span class="t">Rides</span><span class="s" id="ridesRowS"></span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" id="zonesRow"><span><span class="t">Power zones</span><span class="s" id="zonesRowS"></span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="saved" id="goSaved"><span><span class="t">Saved runs</span><span class="s">Calibrations and recordings kept on this phone</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="diag"><span><span class="t">Diagnostic recording<span class="badge" id="diagBadge" hidden></span></span><span class="s">About 3 min on the bike</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="console"><span><span class="t">Console</span><span class="s">Messages to and from the bridge</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
     </div>
     <p class="ver" id="pageVer"></p>
+  </section>
+
+  <!-- RIDES (under More): recorded by themselves, js/rides.js -->
+  <section class="view" id="view-rides" aria-label="Rides">
+    <button class="back" type="button" data-view="more"><svg width="11" height="18" viewBox="0 0 11 18" aria-hidden="true"><path d="M9 2 L2 9 L9 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"></path></svg>More</button>
+    <h1 class="page-h">Rides</h1>
+    <p class="lead" id="ridesInfo"></p>
+    <p class="stored-msg" id="ridesErr" role="alert" hidden></p>
+    <button class="btn primary wide" id="ridesShare" type="button" hidden>Share new rides</button>
+    <button class="btn secondary wide" id="ridesDown" type="button" hidden>Download new rides</button>
+    <div class="list">
+      <button class="row" id="ridesRec" type="button" role="switch" aria-checked="true"><span><span class="t">Record my rides</span><span class="s">Starts when you pedal. Keep this page on screen.</span></span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="ridesStay" type="button" role="switch" aria-checked="false"><span><span class="t">This phone stays on the bike</span><span class="s">Reconnects by itself, keeps the screen on, and goes dark between rides.</span></span><span class="switch" aria-hidden="true"></span></button>
+    </div>
+    <div class="list" id="ridesList" hidden></div>
+    <button class="btn text" id="ridesAll" type="button" hidden>Download all rides again</button>
   </section>
 
   <!-- SAVED RUNS (under More) -->
@@ -559,6 +577,9 @@
   </div>
 </div>
 
+<!-- this phone stays on the bike: dark between rides, any touch or pedalling brings the page back -->
+<div id="darkScreen" hidden><span id="darkText"></span></div>
+
 <div id="toast" role="status"></div>
 
 <div id="copySheet" hidden>
@@ -577,7 +598,7 @@
     var APP_FILES = ['js/state.js', 'js/ui.js', 'js/protocol.js', 'js/ble.js',
       'js/flow.js', 'js/gearcheck.js', 'js/quality.js', 'js/storage.js', 'js/diag.js',
       'js/render/ride.js', 'js/render/calibrate.js', 'js/render/diagnose.js', 'js/render/console.js',
-      'js/ruler.js', 'js/setup.js', 'js/drift.js', 'js/power.js', 'js/main.js'];
+      'js/ruler.js', 'js/setup.js', 'js/drift.js', 'js/power.js', 'js/rides.js', 'js/main.js'];
     var DEMO_FILE = 'js/demo-sim.js';   // with ?demo=1, just before the last file
     var demo = false;
     try { demo = new URLSearchParams(location.search).get('demo') === '1'; } catch (e) {}
