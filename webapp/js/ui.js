@@ -58,6 +58,7 @@ function render() {
   renderGearList();
   renderGearSheet();
   renderDrift();
+  renderPower();
   renderBadge();
 }
 

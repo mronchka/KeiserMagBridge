@@ -169,6 +169,7 @@ function onS(p) {
   state.dropS = null; state.dropV = null;
   state.s = s;
   state.sAt = Date.now();
+  if (cal === 0) powerSample(s.watts);
   // Firmware level, latched until disconnect, only from lines of the exact length.
   if (src && ((n >= 12 && n <= 14) || v33line)) state.v3 = true;
   if (src && (n === 13 || n === 14 || v33line) && fin(s.lturns)) state.v31 = true;   // [v3.1] 13th field lturns

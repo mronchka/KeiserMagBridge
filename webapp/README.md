@@ -164,6 +164,20 @@ A v3.6 bridge (`E,ok,v3.6`) merges the two passes and averages repeated readings
 
 `&v36=1` tries the page's side of this in the simulator; it does not simulate the merging itself.
 
+### Average power, FTP and power zones
+
+In `js/power.js`, from the watts in the status lines, so any firmware will do. Nothing is sent to the bridge.
+
+- **Track average** on Ride starts it, **Stop** ends it. The strip shows the average so far (coasting counts as 0 W), the time and how far to 20 minutes, with a sound at 20:00. **Carry on riding** undoes a Stop.
+- After 20 minutes the result gives the **FTP**: 95% of the best 20 minutes in a row. Nothing changes until **Use … W for my zones**. Seconds without a reading are left out and said; with more than 5% of the 20 minutes missing there is no FTP.
+- **Zones**: with an FTP, Ride shows the zone you're in, its watts and a bar of seven. The seven are Peloton's: up to 55, 75, 90, 105, 120 and 150% of FTP, and above. Tap the zone, or More › Power zones, to see them all, type an FTP or turn them off.
+- The FTP is in the bridge's watts, which are lower than this bike's console (see `bench/NOTES.md`): don't mix it with an FTP from the console.
+- Kept on the phone (`m3bridge.power` while tracking, every 10 s; `m3bridge.ftp`). A reload carries on; after more than 30 minutes away it ends where the readings did.
+
+`?demo=1&avg=1` starts the tracker at 19:45.
+
+- `node bench/tests/app_harness/demo_power.js`: the averages, the best 20 minutes, zone edges, holes, reloads and an FTP typed by hand.
+
 ### With firmware v3.7: has the bridge moved?
 
 A v3.7 bridge (`E,ok,v3.7`) compares the crank magnet's signal with the calibration's while you ride and sends `B` lines (`js/drift.js`). The page only shows them; no gear or watt changes.

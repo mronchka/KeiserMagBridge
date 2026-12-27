@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.7-2026-12-26.1';
+  var APP_BUILD = 'v3.7-2026-12-26.2';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,7 +20,7 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-26.1">
+<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-26.2">
 </head>
 <body>
 
@@ -89,8 +89,21 @@
     </div>
     <div class="tiles" id="tiles">
       <div class="tile"><div class="v" id="watts">--</div><div class="u">Watts</div></div>
+      <button class="tile" id="zoneTile" type="button" aria-label="Power zone" hidden><span class="v" id="zone">--</span><span class="u">Zone</span></button>
       <div class="tile"><div class="v" id="cad">--</div><div class="u">rpm</div><div class="src" id="cadSrc" hidden></div></div>
-      <div class="tile res"><div class="u">Resistance</div><div class="v"><span id="res">--</span>%</div></div>
+      <!-- the seven zones, the one you're in lit, and its watts -->
+      <div class="zone-line" id="zoneLine" hidden><div class="zone-bar" aria-hidden="true"><i id="zb1"></i><i id="zb2"></i><i id="zb3"></i><i id="zb4"></i><i id="zb5"></i><i id="zb6"></i><i id="zb7"></i></div><span id="zoneW"></span></div>
+      <div class="ride-foot">
+        <div class="tile res"><div class="u">Resistance</div><div class="v"><span id="res">--</span>%</div></div>
+        <button class="btn secondary" id="pwStart" type="button" hidden>Track average</button>
+      </div>
+    </div>
+    <!-- average power since Start; 20 minutes of it is the FTP test -->
+    <div class="pw-run" id="pwRun" role="group" aria-label="Average power" hidden>
+      <div class="pw-n"><b><span id="pwAvg">--</span> W</b> average</div>
+      <div class="pw-t" id="pwTime"></div>
+      <button class="btn primary" id="pwStop" type="button">Stop</button>
+      <div class="ds-bar" aria-hidden="true"><i id="pwBar"></i></div>
     </div>
   </section>
 
@@ -400,6 +413,7 @@
       <button class="row" id="autoToggle" type="button" role="switch" aria-checked="mixed"><span class="t" id="autoToggleT">Auto-capture</span><span class="switch" aria-hidden="true"></span></button>
     </div>
     <div class="list">
+      <button class="row" type="button" id="zonesRow"><span><span class="t">Power zones</span><span class="s" id="zonesRowS"></span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="saved" id="goSaved"><span><span class="t">Saved runs</span><span class="s">Calibrations and recordings kept on this phone</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="diag"><span><span class="t">Diagnostic recording<span class="badge" id="diagBadge" hidden></span></span><span class="s">About 3 min on the bike</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
       <button class="row" type="button" data-view="console"><span><span class="t">Console</span><span class="s">Messages to and from the bridge</span></span><svg class="chev" width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><path d="M2 2 L8 8 L2 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
@@ -520,6 +534,20 @@
   </div>
 </div>
 
+<!-- average power: how it went, and the zones -->
+<div class="gs-back" id="pwSheet" hidden>
+  <div class="gs ds" role="dialog" aria-modal="true" aria-labelledby="pwT" tabindex="-1">
+    <h2 id="pwT">Power zones</h2>
+    <p class="gs-verdict" id="pwS"></p>
+    <form class="pw-form" id="pwFtpForm" autocomplete="off"><label for="pwFtp">FTP</label><input id="pwFtp" type="number" inputmode="numeric" min="40" max="600" step="1"><span>W</span><button class="btn secondary" type="submit">Set</button></form>
+    <div class="zn" id="pwZones"></div>
+    <button class="btn primary wide" id="pwUse" type="button" hidden>Use for my zones</button>
+    <button class="btn wide" id="pwClose" type="button">Done</button>
+    <button class="btn text" id="pwCarry" type="button" hidden>Carry on riding</button>
+    <button class="btn text" id="pwOff" type="button" hidden>Turn zones off</button>
+  </div>
+</div>
+
 <!-- [v3.7] the quick check: lever down, 10 turns -->
 <div class="gs-back" id="driftSheet" hidden>
   <div class="gs ds" role="dialog" aria-modal="true" aria-labelledby="dsT" tabindex="-1">
@@ -549,7 +577,7 @@
     var APP_FILES = ['js/state.js', 'js/ui.js', 'js/protocol.js', 'js/ble.js',
       'js/flow.js', 'js/gearcheck.js', 'js/quality.js', 'js/storage.js', 'js/diag.js',
       'js/render/ride.js', 'js/render/calibrate.js', 'js/render/diagnose.js', 'js/render/console.js',
-      'js/ruler.js', 'js/setup.js', 'js/drift.js', 'js/main.js'];
+      'js/ruler.js', 'js/setup.js', 'js/drift.js', 'js/power.js', 'js/main.js'];
     var DEMO_FILE = 'js/demo-sim.js';   // with ?demo=1, just before the last file
     var demo = false;
     try { demo = new URLSearchParams(location.search).get('demo') === '1'; } catch (e) {}

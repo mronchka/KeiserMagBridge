@@ -133,7 +133,7 @@ function loadApp(opts) {
     querySelector: () => null, querySelectorAll: () => [],
     addEventListener() {},
   };
-  const store = {};
+  const store = Object.assign({}, opts.store);   // (what the phone kept before this load)
   const localStorage = {
     getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); },
     removeItem: (k) => { delete store[k]; },
