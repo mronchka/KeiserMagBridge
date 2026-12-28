@@ -7,13 +7,13 @@ For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" a
 ## In short
 - A CLUE board (nRF52840) reads the bike's magnets, works out gear and cadence, and sends power to Zwift on an iPad. A phone page (Web Bluetooth, used in Bluefy on the iPhone) does setup, calibration and diagnostics.
 - **On the board since 2026-12-27:** firmware v3.7, flashed over USB from Mike's laptop at his request. It starts, `#V` answers v3.7, all 49 stored calibration lines are the same as before, `p` says 0 lines dropped, also after a Bluetooth connection from the laptop.
-- **Live page since 2026-12-27:** build v3.7-2026-12-26.2, from `main`. Mike asked for it to go live if the flash worked. The page before it is `main` at `b7af749`.
+- **Live page since 2026-12-28:** build v3.7-2026-12-28.2, from `main`, at Mike's request. The page before it (v3.7-2026-12-26.2) is `main` at `72af966`.
 - **Not tested yet:** the page in Bluefy with v3.7, Zwift, both connected at once, calibrating or riding on v3.7, the wireless update. The "board moved" check says `wait` until there is one new calibration.
 - **Next step:** Mike does one full calibration, up and down, then a ride of 10 minutes or more.
 
-- **Newest page work, not on `main` (2026-12-27):** branch `claude/project-thread-94kkty`, build v3.7-2026-12-27.1. It records every ride by itself (More › Rides) and has "This phone stays on the bike" for an old Android phone. On the preview site only; going live needs Mike's OK. Details in `webapp/README.md`. Tested in node and desktop Chromium, not on a phone or the bike.
+- **Ride recorder (2026-12-27), live with the build above:** branch `claude/project-thread-94kkty`, build v3.7-2026-12-27.1. It records every ride by itself (More › Rides) and has "This phone stays on the bike" for an old Android phone. Details in `webapp/README.md`. Tested in node and desktop Chromium, not on a phone or the bike.
 
-- **On top of that (2026-12-28):** branch `claude/project-thread-wvubyx`, build v3.7-2026-12-28.2. The ring on Ride shows the resistance as a Peloton percent, for Peloton classes; gear and Keiser percent are under it, and More › Show Peloton % switches it back to the gear (`js/peloton.js`, `webapp/README.md`). Preview site only. The match rests on the bridge's watts: if the power table changes, `PELOTON_AT` has to be worked out again (the test `peloton.js` fails until it is).
+- **On top of that (2026-12-28):** branch `claude/project-thread-wvubyx`, build v3.7-2026-12-28.2. The ring on Ride shows the resistance as a Peloton percent, for Peloton classes; gear and Keiser percent are under it, and More › Show Peloton % switches it back to the gear (`js/peloton.js`, `webapp/README.md`). Live. The match rests on the bridge's watts: if the power table changes, `PELOTON_AT` has to be worked out again (the test `peloton.js` fails until it is).
 
 ## Where things are
 You don't need the claude.ai Project or the older chats; what matters from them is in this repo.
