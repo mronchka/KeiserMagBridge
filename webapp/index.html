@@ -8,7 +8,7 @@
 <script>
   // [v3.3] the page's own build. If the published page (fetched with no-store) carries another one,
   // or the bridge sends lines newer than this page knows, a "Reload" bar appears.
-  var APP_BUILD = 'v3.7-2026-12-28.1';
+  var APP_BUILD = 'v3.7-2026-12-28.2';
   // Dark unless the rider picked light on this phone (header button).
   (function () {
     var t = 'dark';
@@ -20,7 +20,7 @@
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>M3 Bridge</title>
-<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-28.1">
+<link rel="stylesheet" href="css/app.css?v=v3.7-2026-12-28.2">
 </head>
 <body>
 
@@ -77,7 +77,7 @@
     <div class="gear-wrap">
       <div class="gear-ring" id="rideRing">
         <svg class="segs" id="rideSegs" viewBox="0 0 320 320" aria-hidden="true"></svg>
-        <div class="gear-label">Peloton %</div>
+        <div class="gear-label" id="ringLabel">Peloton %</div>
         <div class="gear dim" id="gear">--</div>
       </div>
       <div class="gear-note" id="gearNote">Waiting for data</div>
@@ -95,7 +95,7 @@
       <!-- the seven zones, the one you're in lit, and its watts -->
       <div class="zone-line" id="zoneLine" hidden><div class="zone-bar" aria-hidden="true"><i id="zb1"></i><i id="zb2"></i><i id="zb3"></i><i id="zb4"></i><i id="zb5"></i><i id="zb6"></i><i id="zb7"></i></div><span id="zoneW"></span></div>
       <div class="ride-foot">
-        <div class="tile res"><div class="u">Gear</div><div class="v" id="gearNow">--</div><div class="u">Keiser</div><div class="v"><span id="res">--</span>%</div></div>
+        <div class="tile res"><div class="u" id="gearNowU">Gear</div><div class="v" id="gearNow">--</div><div class="u" id="resU">Keiser</div><div class="v"><span id="res">--</span>%</div></div>
         <button class="btn secondary" id="pwStart" type="button" hidden>Track average</button>
       </div>
     </div>
@@ -410,6 +410,7 @@
     </div>
     <div class="list">
       <button class="row" id="themeBtn" type="button" role="switch" aria-checked="true"><span class="t">Dark mode</span><span class="switch" aria-hidden="true"></span></button>
+      <button class="row" id="pelotonToggle" type="button" role="switch" aria-checked="true"><span><span class="t">Show Peloton %</span><span class="s">Off: the ring on Ride shows your Keiser gear.</span></span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" id="soundToggle" type="button" role="switch" aria-checked="true"><span><span class="t">Sounds</span><span class="s">Rising: saved. Falling: not saved. Hear nothing? Turn silent mode off.</span></span><span class="switch" aria-hidden="true"></span></button>
       <button class="row" id="autoToggle" type="button" role="switch" aria-checked="mixed"><span class="t" id="autoToggleT">Auto-capture</span><span class="switch" aria-hidden="true"></span></button>
     </div>

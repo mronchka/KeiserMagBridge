@@ -37,6 +37,11 @@ const S = (gear, res, flags, cad) => 'S,' + gear + ',' + res + ',120,' + (cad ==
   check('one uncalibrated line doesn\'t blank it', await show(S(0, '0.0', '-')) === '49' && $('gearNow').textContent === '15');
   check('coasting keeps it, dimmed', await show(S(15, '44.4', 'V', 0)) === '49');
   check('off the path: amber, and says so', await show(S(15, '44.4', 'VH')) === '49' && /^Holding last good reading/.test($('gearNote').textContent), $('gearNote').textContent);
+  check('the switch starts on', $('pelotonToggle').getAttribute('aria-checked') === 'true' && $('ringLabel').textContent === 'Peloton %');
+  w.setPeloton(false);
+  check('off: the ring shows the gear', await show(S(15, '44.4', 'V')) === '15' && $('ringLabel').textContent === 'Gear' && $('gearNow').hidden && $('resU').textContent === 'Resistance' && $('res').textContent === '44');
+  w.setPeloton(true);
+  check('and back on', await show(S(15, '44.4', 'V')) === '49' && $('ringLabel').textContent === 'Peloton %' && !$('gearNow').hidden);
   check('no errors', app.errors.length === 0, app.errors.map(String).join('; '));
   console.log(fail ? fail + ' FAILED' : 'RESULT: all passed');
   process.exit(fail ? 1 : 0);

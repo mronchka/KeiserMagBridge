@@ -17,6 +17,8 @@ function applyTheme(t) {
   $('themeBtn').setAttribute('aria-checked', t === 'light' ? 'false' : 'true');
 }
 applyTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark');
+setPeloton(pelotonOn);
+$('pelotonToggle').addEventListener('click', function () { setPeloton(!pelotonOn); render(); });
 $('themeBtn').addEventListener('click', function () {
   var t = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
   applyTheme(t);

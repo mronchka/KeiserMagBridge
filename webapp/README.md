@@ -171,6 +171,7 @@ In `js/peloton.js`, from the resistance in the status lines, so any firmware wil
 - **The match is on watts at 80 rpm**, whatever the cadence, so the number moves only with the lever. The table's source and formula are at the top of the file.
 - **Sure between about 30 and 50%**, where Peloton's published points are; an estimate elsewhere. Lever fully down is about 17%: a Keiser goes no lower.
 - **It rests on the bridge's watts**, which are lower than this bike's console. If the power table changes, work `PELOTON_AT` out again.
+- **More › Show Peloton %** switches it off (`m3bridge.peloton`): the ring then shows the gear, with the resistance on Keiser's scale under it.
 - The number keeps still until the reading has moved more than 0.75 of a point from it. The ring fills with the percent; everywhere else it still shows gears.
 - Setup, the gear check and the ride files use gears and Keiser resistance as before.
 

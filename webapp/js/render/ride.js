@@ -65,8 +65,13 @@ function renderRide() {
   note.className = 'gear-note';
   setHidden('goCal', !(s && !calibrated && !transferActive()));
 
-  var pct = ridePeloton();
-  drawSegs('rideSegs', fin(pct) ? Math.round(pct / 100 * SEG_N) : 0);
+  // the ring: the Peloton percent, or the gear when More › Show Peloton % is off
+  var pct = ridePeloton(), ringText = !calibrated ? '--' : !pelotonOn ? String(rideGear()) : fin(pct) ? String(pct) : '--';
+  drawSegs('rideSegs', !calibrated ? 0 : !pelotonOn ? rideGear() : fin(pct) ? Math.round(pct / 100 * SEG_N) : 0);
+  $('ringLabel').textContent = pelotonOn ? 'Peloton %' : 'Gear';
+  setHidden('gearNowU', !pelotonOn);
+  setHidden('gearNow', !pelotonOn);
+  $('resU').textContent = pelotonOn ? 'Keiser' : 'Resistance';
   $('gearNow').textContent = calibrated ? String(rideGear()) : '--';
   if (!s) {
     gearEl.textContent = '--';
@@ -86,9 +91,8 @@ function renderRide() {
   cs.className = 'src' + (s.src && !s.pedalling ? ' off' : '');
   cs.textContent = !s.src ? '' : !s.pedalling ? 'not pedalling' : s.src === 'B' ? 'crank magnet' : 'Wahoo pod';
 
-  var pctNow = fin(pct) ? String(pct) : '--';
   if (transferActive()) {
-    gearEl.textContent = pctNow;
+    gearEl.textContent = ringText;
     gearEl.classList.add('dim');
     note.textContent = 'Sending diagnostics recording...';
     return;
@@ -101,14 +105,14 @@ function renderRide() {
     if (stale) note.textContent = 'Waiting for the bridge…';
     return;
   }
-  gearEl.textContent = pctNow;
+  gearEl.textContent = ringText;
   if (s.flags.S) {
     note.textContent = 'Magnetometer saturated';
     note.classList.add('bad');
   } else if (s.src && !s.pedalling && s.cal === 0) {
     // [v3] gear comes from whole pedal turns, so it only updates while pedalling
     gearEl.classList.add('dim');
-    note.textContent = 'Not pedalling — showing the last resistance';
+    note.textContent = 'Not pedalling — showing the last ' + (pelotonOn ? 'resistance' : 'gear');
   } else if (s.flags.H) {
     gearEl.classList.add('hold');
     note.textContent = offLong ? 'Gear and watts may be off. Has the bridge moved?'

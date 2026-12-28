@@ -12,6 +12,16 @@ var PELOTON_AT = [[0, 16.9], [7.51, 18.2], [11.4, 19.3], [14.59, 21.1], [18.57, 
   [27.03, 30.0], [29.53, 32.4], [31.87, 34.8], [34.2, 37.9], [36.7, 40.5], [39.72, 44.0], [42.83, 47.6], [46.03, 51.2],
   [49.14, 54.9], [53.11, 59.2], [56.99, 63.7], [60.97, 68.0], [66.49, 73.9], [72.02, 79.2], [78.41, 85.0], [89.38, 92.0], [100, 96.3]];
 
+// More › Show Peloton %: what the ring on Ride shows. Kept on the phone; on unless switched off.
+var PELOTON_KEY = 'm3bridge.peloton';
+var pelotonOn = true;
+try { pelotonOn = localStorage.getItem(PELOTON_KEY) !== 'off'; } catch (e) {}
+function setPeloton(on) {
+  pelotonOn = on;
+  $('pelotonToggle').setAttribute('aria-checked', on ? 'true' : 'false');
+  try { localStorage.setItem(PELOTON_KEY, on ? 'on' : 'off'); } catch (e) {}
+}
+
 function pelotonPercent(res) {       // NaN when the resistance isn't known
   if (!fin(res)) return NaN;
   var t = PELOTON_AT, i = 1;
