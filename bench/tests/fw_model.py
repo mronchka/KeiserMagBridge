@@ -2569,7 +2569,7 @@ class Firmware:
                 return self.log("E,fail,press or auto")
             return self.log("E,ok,capture," + ("press" if self.pressMode else "auto"))
         if cmd == "V" and n == 1:                                       # version
-            return self.log("E,ok,v3.7")
+            return self.log("E,ok,v3.8")
         if cmd == "H" and n == 2 and f[1] in ("0", "1"):                # v3.5: human text to the phone
             self.phoneText = f[1] == "1"
             return self.log("E,ok,text," + ("on" if self.phoneText else "off"))

@@ -120,8 +120,22 @@ struct ble_gap_evt_adv_report_t { struct { uint8_t addr[6]; } peer_addr; int8_t 
 struct BLEUuid { int u; BLEUuid(int x = 0) : u(x) {} };
 struct Any { template <class... A> Any(A...) {} };
 struct BLEService { BLEUuid uuid; BLEService(int u) : uuid(u) {} void begin() {} };
+// what the v3.8 sketch hands straight to the radio (sd_ble_gatts_hvx) and the events it listens to
+struct ble_gatts_char_handles_t { uint16_t value_handle; };
+struct ble_gatts_hvx_params_t { uint16_t handle; uint8_t type; uint16_t offset; uint16_t* p_len; uint8_t const* p_data; };
+struct ble_evt_t {
+  struct { uint16_t evt_id; } header;
+  struct { struct { uint16_t conn_handle; struct { struct { uint8_t role; } connected; } params; } gap_evt; } evt;
+};
+enum { BLE_GAP_EVT_CONNECTED = 16, BLE_GAP_EVT_DISCONNECTED = 17, BLE_GAP_ROLE_PERIPH = 1, BLE_GAP_ROLE_CENTRAL = 2,
+       BLE_GATT_HVX_NOTIFICATION = 1, NRF_SUCCESS = 0, NRF_ERROR_INVALID_STATE = 8, NRF_ERROR_RESOURCES = 19,
+       BLE_ERROR_INVALID_CONN_HANDLE = 0x3002, BLE_ERROR_GATTS_SYS_ATTR_MISSING = 0x3401 };
+enum { HOST_UART = 100 };
+uint32_t sd_ble_gatts_hvx(uint16_t conn, ble_gatts_hvx_params_t const* p);
 struct BLECharacteristic {
-  BLECharacteristic(int) {}
+  int u = 0;
+  BLECharacteristic(int x) : u(x) {}
+  ble_gatts_char_handles_t handles() { return { (uint16_t)u }; }
   void setProperties(int) {} void setPermission(int, int) {} void setMaxLen(int) {} void setFixedLen(int) {} void begin() {}
   void write32(uint32_t) {} void write8(uint8_t) {}
   bool notifyEnabled(uint16_t) { return false; }
@@ -138,7 +152,10 @@ struct BLEClientCharacteristic {
 extern int hostMtu;
 struct BLEConnection { uint16_t getMtu() { return hostMtu; } };
 struct BLEUart {
+  BLECharacteristic _txd = BLECharacteristic(HOST_UART);
   void (*cb)(uint16_t, bool) = nullptr;
+  void (*rx)(uint16_t) = nullptr;
+  void setRxCallback(void (*f)(uint16_t), bool) { rx = f; }
   void begin() {}
   void setNotifyCallback(void (*f)(uint16_t, bool)) { cb = f; }
   bool notifyEnabled(uint16_t) { return true; }
@@ -147,16 +164,18 @@ struct BLEUart {
   int read();
 };
 struct HostBluefruit {
-  bool begin(int, int) { return hostMtu >= 0; }
+  void (*evt)(ble_evt_t*) = nullptr;
+  void setEventCallback(void (*f)(ble_evt_t*)) { evt = f; }
+  int tries = 0; bool begin(int, int) { return tries++ >= -hostMtu; }
   void configPrphConn(uint16_t, uint16_t, uint8_t, uint8_t) {}
   void setTxPower(int) {} void setName(const char*) {} bool disconnect(uint16_t) { return true; }
   BLEConnection* Connection(uint16_t) { static BLEConnection c; return &c; }
   struct { template <class T> void setConnectCallback(T) {} template <class T> void setDisconnectCallback(T) {}
-           int connected() { return 1; } bool connected(uint16_t) { return false; } } Periph;
+           int connected(); bool connected(uint16_t) { return false; } } Periph;
   struct { template <class T> void setConnectCallback(T) {} template <class T> void setDisconnectCallback(T) {}
            template <class T> bool connect(T) { return false; } } Central;
   struct { void addFlags(int) {} void addTxPower() {} template <class T> void addService(T&) {} void restartOnDisconnect(bool) {}
-           void setInterval(int, int) {} void setFastTimeout(int) {} void start(int) {} } Advertising;
+           void setInterval(int, int) {} void setFastTimeout(int) {} bool on = false; void start(int) { on = true; } bool isRunning() { return on; } } Advertising;
   struct { void addName() {} } ScanResponse;
   struct { template <class T> void setRxCallback(T) {} void restartOnDisconnect(bool) {} void setInterval(int, int) {}
            void filterUuid(BLEUuid) {} void useActiveScan(bool) {} void start(int) {} void resume() {}

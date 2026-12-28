@@ -1,4 +1,4 @@
-"""The real sketch (C++) running on the PC, as a stand-in for the board (v3.7).
+"""The real sketch (C++) running on the PC, as a stand-in for the board (v3.8).
 
 Usage: python bench/tests/host_board.py            # every scenario: the sketch against the model
        python bench/tests/host_board.py B5.json    # one of them
@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 import hil_replay as H  # noqa: E402
 
 ROOT = os.path.join(HERE, "..", "..")
-SKETCH = os.path.join(ROOT, "KeiserMagBridge_v3_7", "KeiserMagBridge_v3_7.ino")
+SKETCH = os.path.join(ROOT, "KeiserMagBridge_v3_8", "KeiserMagBridge_v3_8.ino")
 
 
 def sketch_with_prototypes(path):
@@ -52,7 +52,8 @@ def build(sketch=SKETCH, out=None):
     d = out or tempfile.mkdtemp(prefix="kmb_host_")
     open(os.path.join(d, "sketch_gen.h"), "w", encoding="utf-8").write(sketch_with_prototypes(sketch))
     exe = os.path.join(d, "host_board")
-    r = subprocess.run(["g++", "-std=gnu++17", "-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
+    v38 = ["-DHOST_V38"] if "bleSendStep" in open(sketch, encoding="utf-8").read() else []
+    r = subprocess.run(["g++", *v38, "-std=gnu++17", "-O1", "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined",
                         "-w", "-fpermissive", "-I", os.path.join(HERE, "host"), "-I", d,
                         os.path.join(HERE, "host", "host_main.cpp"), "-o", exe], capture_output=True, text=True)
     if r.returncode:
@@ -67,7 +68,26 @@ def run(exe, text, flash=None, mtu=23):
     if r.returncode:
         raise SystemExit("the sketch crashed on the PC:\n" + r.stderr[:3000])
     ls = r.stdout.replace("\r", "").split("\n")
-    return [x for x in ls if x[:1] != "\x02"], [x[1:] for x in ls if x[:1] == "\x02"]
+    return [x for x in ls if x[:1] not in ("\x02", "\x04", "\x05")], [x[1:] for x in ls if x[:1] == "\x02"]
+
+
+def run_devices(exe, text, flash=None, mtu=23):
+    """As run(), with up to three devices (host_main.cpp).  Returns (USB lines, {1: lines, 2: ..., 3: ...}, {n: watts})."""
+    flash = flash or tempfile.mkdtemp(prefix="kmb_flash_")
+    r = subprocess.run([exe, flash, str(mtu)], input=text, capture_output=True, text=True, errors="replace")
+    if r.returncode:
+        raise SystemExit("the sketch crashed on the PC:\n" + r.stderr[:3000])
+    usb, dev, watts = [], {1: [], 2: [], 3: []}, {1: [], 2: [], 3: []}
+    for x in r.stdout.replace("\r", "").split("\n"):
+        if x[:1] == "\x02":
+            dev[1].append(x[1:])
+        elif x[:1] == "\x04":
+            dev[int(x[1])].append(x[2:])
+        elif x[:1] == "\x05":
+            watts[int(x[1])].append(int(x[2:]))
+        else:
+            usb.append(x)
+    return usb, dev, watts
 
 
 def scenario_text(sc):

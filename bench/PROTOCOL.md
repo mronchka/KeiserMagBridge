@@ -695,6 +695,33 @@ B,lim,<turn>,<size>,<angle>,<off>,<down>
 #C,lim,<turn>,<size>,<angle>,<off>,<down>  sets them (0.5-50 each); kept through restarts and calibrations
 ```
 
+## v3.8 additions [v3.8]
+
+Firmware `KeiserMagBridge_v3_8/`: v3.7 plus three devices at once, any of which can be a phone with the page. `#V` answers `E,ok,v3.8`. Gear, watts, calibration and the calibration file are v3.7's. The page needs no change.
+
+### Who gets which line
+
+| Lines | Go to |
+|---|---|
+| `E` (answers), and `B` as the answer to `#C` / `#C,lim` | the phone that sent the command |
+| `Q` and the `F` list after `k`, the text of `p`, `Y` / `D` (a recording) | the phone that asked |
+| `S` | the phones that sent `1` |
+| Human text | the phones that didn't send `#H,0` |
+| Everything else (`C K L N A U W P F X Z G M B`) | every phone with the page open |
+
+Asked over USB or by the button: every phone, as before. USB always gets everything. `0` over USB stops the status for all.
+
+### One at a time
+
+- While a phone calibrates, `c n l u x s a` and `#R #G #P #W #X #M #D` from another phone get `E,fail,another phone is calibrating`. USB and the button always work.
+- `#A` from another phone meanwhile answers with the mode in use and is kept for that phone's own next calibration.
+- When the calibrating phone drops, the calibration pauses, also when another phone is still connected. The next phone that opens its page resumes it, and the first one that gives a command takes it over.
+- `g m e y` during another phone's recording: `E,fail,another phone is recording`. `v` while another phone has the placement meters on: ignored (the `X` lines go to all).
+
+### `p`
+
+`Bluetooth: <n> of <max> devices connected. Bluetooth packets: ...` The maximum is 3, or 2 if the radio's memory doesn't fit three.
+
 ## Beeps on the board (CLUE speaker)
 
 | Sound | Meaning |

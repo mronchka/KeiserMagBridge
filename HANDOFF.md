@@ -11,6 +11,9 @@ For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" a
 - **Not tested yet:** the page in Bluefy with v3.7, Zwift, both connected at once, calibrating or riding on v3.7, the wireless update. The "board moved" check says `wait` until there is one new calibration.
 - **Next step:** Mike does one full calibration, up and down, then a ride of 10 minutes or more.
 
+## Firmware v3.8 (2026-12-28, branch `claude/project-thread-58d496`, not flashed)
+Three devices at once, several phone pages at the same time, and review bug 7 fixed. See "v3.8" in `bench/NOTES.md` and `bench/PROTOCOL.md`. Files in `KeiserMagBridge_v3_8/release/`; the way back is `KeiserMagBridge_v3_7/release/`. Flashing needs Mike's OK. After flashing: `#V`, `p` (devices, packet size, lines dropped, and the 49 calibration lines unchanged), then two phone pages and a watch or Zwift together, one of them walked out of range and back.
+
 ## Where things are
 You don't need the claude.ai Project or the older chats; what matters from them is in this repo.
 
@@ -105,7 +108,7 @@ To rerun, from the repo root: `python3 bench/study_v36/sim5.py` (about 90 s; the
 **Then:** close the issues that are fixed by the published page (#93–#120, #3, #42), with Mike's OK.
 
 **Not done**
-- Review bug 7 (`docs/2026-12-26/review.md`): one line buffer shared between tasks in the firmware (it could mix lines, never seen). Needs Mike's OK, and best after v3.7 has been on the bike.
+- Review bug 7 (one line buffer shared between tasks): fixed in v3.8, not flashed yet.
 - Done in page build v3.6-2026-12-26.4: bug 3 (reworded: "Leave it for now"; the bridge still uses its best guess for a flagged gear), bug 6, bug 8 (the Turns button is gone), the #3 mounting line, and plainer words when the pedalling can't be read (#42, part of #29).
 - #4: the sweep now has taps at both ends; the live travel ring needs firmware. #7 and #8: partly done.
 - A button on the page for the wireless update.
@@ -118,7 +121,7 @@ From the repo root (`py -3` on Windows):
 
 | Command | What it does |
 |---|---|
-| `python3 bench/tests/run_all.py` | All PC tests, 12 files, 2–3 min. All pass |
+| `python3 bench/tests/run_all.py` | All PC tests, 13 files, 2–3 min. All pass |
 | `python3 bench/tests/host_board.py` | The sketch's own C++ on the PC against the model, 8 scenarios, ~9 s. Needs g++ |
 | `node bench/tests/app_harness/<name>.js` | The page. 11 scripts pass; `replay_board_log.js` needs a log |
 | `py -3 bench/tests/hil_board_all.py COM3 --quick` | On the real board, ~4.5 min. **Erases the calibration**, but backs it up first and puts it back. New, not run yet |
