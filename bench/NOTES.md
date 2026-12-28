@@ -388,29 +388,6 @@ Expectation changes, all because of intended v3.3 behaviour:
 - **`hil_replay.py --all --model-only`:** all 5 scenarios match (the model directly vs through `#I`/`#S`).
 - **C2 on the v3.2b calibration:** flags 15, 17 and 19 (the test now accepts 15 plus at most 2 more).
 
-## v3.8 (2026-12-28): three Bluetooth devices, not yet on the board
-
-Mike asked for a third connection: a phone that records, his iPhone, and a watch or Zwift.
-
-**Found in v3.7 while reading the code**
-- It kept only one phone for the text (`phoneConn`). A second phone's page took over and the first got nothing more, so raising the limit alone would not have been enough.
-- With two devices connected and one leaving, nothing started the advertising again: the library does that only when nobody is left. The one that left couldn't come back until the other left too.
-- `loop()` could wait up to 0.1 s per device to send the watts. That never cost magnet readings: `sensorTask` takes them, and its queue holds 5 s.
-- The library's `notify()` can wait on an object that it deletes at a disconnect. v3.8 calls `sd_ble_gatts_hvx()` itself, which never waits.
-
-**What changed**
-- A slot per device (`Phone`): its own commands, its own queue (4 KB each; one of 8 KB before) and its own settings.
-- One send task that gives each phone a piece in turn, so a stuck link doesn't hold up the others.
-- Review bug 7: each task puts its line together in its own buffer, and hands it over whole.
-- One phone at a time calibrates (bench/PROTOCOL.md, "v3.8 additions").
-- Advertising is started again after every connect and disconnect, and checked every 5 s.
-
-**Memory:** 184180 of 237568 bytes for globals (v3.7: 177844).
-
-**Tested on the PC only:** `tests/test_v38_phones.py` (up to three simulated devices), and the earlier tests unchanged: the calibration lines are the same as the model's.
-
-**Not tested without the board:** real radio timing with three devices, and whether the radio's memory fits three with the bigger packets (if not, small packets, then two devices; `p` says which).
-
 ## v3.6 (2026-12-26, never on the board by itself; part of v3.7)
 
 Specification: `bench/PROTOCOL.md`, "v3.6 additions". The previous firmware is in `bench/backups/KeiserMagBridge_v3_5.as-flashed.2026-10-25.ino`.
@@ -453,6 +430,29 @@ Gear, watts and cadence lines, and the stored calibration, are identical to v3.6
 **A Diagnose recording doesn't help set the limits:** it is made at 25 Hz, which blurs the pulses. One real block thinned to 25 Hz read 2.2° with no movement, against 1.2° at most at 50 Hz.
 
 **Compile:** 241 kB flash (29 %), 178 kB RAM (74 %).
+
+## v3.8 (2026-12-28): three Bluetooth devices, not yet on the board
+
+Mike asked for a third connection: a phone that records, his iPhone, and a watch or Zwift.
+
+**Found in v3.7 while reading the code**
+- It kept only one phone for the text (`phoneConn`). A second phone's page took over and the first got nothing more, so raising the limit alone would not have been enough.
+- With two devices connected and one leaving, nothing started the advertising again: the library does that only when nobody is left. The one that left couldn't come back until the other left too.
+- `loop()` could wait up to 0.1 s per device to send the watts. That never cost magnet readings: `sensorTask` takes them, and its queue holds 5 s.
+- The library's `notify()` can wait on an object that it deletes at a disconnect. v3.8 calls `sd_ble_gatts_hvx()` itself, which never waits.
+
+**What changed**
+- A slot per device (`Phone`): its own commands, its own queue (4 KB each; one of 8 KB before) and its own settings.
+- One send task that gives each phone a piece in turn, so a stuck link doesn't hold up the others.
+- Review bug 7: each task puts its line together in its own buffer, and hands it over whole.
+- One phone at a time calibrates (bench/PROTOCOL.md, "v3.8 additions").
+- Advertising is started again after every connect and disconnect, and checked every 5 s.
+
+**Memory:** 184180 of 237568 bytes for globals (v3.7: 177844).
+
+**Tested on the PC only:** `tests/test_v38_phones.py` (up to three simulated devices), and the earlier tests unchanged: the calibration lines are the same as the model's.
+
+**Not tested without the board:** real radio timing with three devices, and whether the radio's memory fits three with the bigger packets (if not, small packets, then two devices; `p` says which).
 
 ## Next session
 
