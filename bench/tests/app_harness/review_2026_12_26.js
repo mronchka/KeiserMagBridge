@@ -26,7 +26,7 @@ const tail = (a) => a.commands().map((c) => c.cmd).filter((c) => c === '#M' || c
 (async () => {
   let a = load({ page }); a.connect(); await a.feed(1, idle); await a.feed(2, off);
   const n = () => a.$('gearNote').textContent;
-  check('off path: "holding" at first', /^Holding last good gear/.test(n()), n());
+  check('off path: "holding" at first', /^Holding last good reading/.test(n()), n());
   await a.feed(3, off); await a.feed(4, off); await a.feed(4.6, off);
   check('off path over 2.5 s: no longer says holding', /may be off/.test(n()) && !/^Hold/.test(a.$('chipHText').textContent), n());
   await a.feed(5, idle); check('back on the path: no note', n() === '', n());

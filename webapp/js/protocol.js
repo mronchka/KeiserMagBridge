@@ -186,7 +186,7 @@ function onS(p) {
   if (state.v33) onFlowStatus(s, prevCal || dropCal, prevFlow);
   // "Not calibrated" debounce (renderRide): keep the last good gear through short runs of
   // uncalibrated lines once calibrated has been seen on this connection.
-  if (gear > 0 && flags.V) { state.calSeen = true; state.uncalSince = 0; state.lastGear = gear; }
+  if (gear > 0 && flags.V) { state.calSeen = true; state.uncalSince = 0; state.lastGear = gear; state.lastRes = s.res; }
   else if (!state.uncalSince) state.uncalSince = state.sAt;
   if (!flags.H) state.offSince = 0; else if (!state.offSince) state.offSince = state.sAt;
   // [v3.2] N,behind and the overshoot redo belong to one point

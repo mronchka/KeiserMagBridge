@@ -2,7 +2,7 @@
 
 A phone page (`index.html`, plus its `css/` and `js/` files) for the Keiser M3 Bridge (Adafruit CLUE nRF52840). It connects over Web Bluetooth (Nordic UART Service) and lets you:
 
-- **Ride**: see a large gear number, watts, cadence and resistance, plus status chips (pod, Zwift, calibrated) and warnings (saturated, off-path hold).
+- **Ride**: see the resistance as a Peloton percent in the ring, with watts, cadence, gear and Keiser percent under it, plus status chips (pod, Zwift, calibrated) and warnings (saturated, off-path hold).
 - **Calibrate**: run the 25-point gear calibration from the handlebars.
 - **More**: disconnect, dark or light, sounds, saved runs, the diagnostic recording and the text console. Under it, **Diagnostic recording**: run a guided diagnostic recording, and find every saved calibration and recording (with Share, Download and Copy).
 - **Console**: read the bridge's text output and send single-character commands.
@@ -163,6 +163,18 @@ A v3.6 bridge (`E,ok,v3.6`) merges the two passes and averages repeated readings
 - offers **Refine the middle gears** when nothing is flagged: one more reading of four gears from 8 to 17, those read least often first. It sends the same `#R,g` redos.
 
 `&v36=1` tries the page's side of this in the simulator; it does not simulate the merging itself.
+
+### Peloton resistance in the ring
+
+In `js/peloton.js`, from the resistance in the status lines, so any firmware will do. For riding Peloton classes: the bridge's own percent is Keiser's scale, which reads 3 to 7 points lower than a Peloton at the same watts in gears 8 to 22.
+
+- **The match is on watts at 80 rpm**, whatever the cadence, so the number moves only with the lever. The table's source and formula are at the top of the file.
+- **Sure between about 30 and 50%**, where Peloton's published points are; an estimate elsewhere. Lever fully down is about 17%: a Keiser goes no lower.
+- **It rests on the bridge's watts**, which are lower than this bike's console. If the power table changes, work `PELOTON_AT` out again.
+- The number keeps still until the reading has moved more than 0.75 of a point from it. The ring fills with the percent; everywhere else it still shows gears.
+- Setup, the gear check and the ride files use gears and Keiser resistance as before.
+
+- `node bench/tests/app_harness/peloton.js`: the table against the sketch's, the published points, and what Ride shows.
 
 ### Average power, FTP and power zones
 

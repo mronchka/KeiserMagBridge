@@ -767,7 +767,8 @@ body.calfocus #toast { bottom: auto; top: calc(118px + env(safe-area-inset-top))
 
 /* ---------- average power and the power zones ---------- */
 .ride-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 44px; margin-top: 10px; }
-.ride-foot .tile.res { margin: 0; }
+.ride-foot .tile.res { margin: 0; display: grid; grid-template-columns: auto auto; gap: 0 8px; text-align: left; }   /* gear over Keiser percent */
+.ride-foot .tile.res .u, .ride-foot .tile.res .v { font-size: 17px; }
 .ride-foot:has(#pwStart:not([hidden])) { justify-content: space-between; }
 .ride-foot .btn { min-height: 44px; padding: 4px 18px; }
 button.tile { border: 0; padding: 0; background: transparent; color: var(--text); font: inherit; text-align: center; }
@@ -809,7 +810,8 @@ button.tile .v, button.tile .u { display: block; }
   #view-ride .tile.res { grid-column: auto; margin: 0; }
   #view-ride .tiles .zone-line, #view-ride .tiles .ride-foot { margin: 0; padding: 0 12px; }
   #view-ride .ride-foot { justify-content: flex-start; }
-  #view-ride .ride-foot .tile.res { padding: 0; }
+  #view-ride .ride-foot .tile.res { padding: 0; display: grid; gap: 0 8px; }
+  #view-ride .ride-foot .tile.res .v { font-size: 17px; }
   #view-ride .tiles:has(#zoneTile:not([hidden])) { grid-template-columns: 1fr 1fr; }
   #view-ride .tiles:has(#zoneTile:not([hidden])) .tile:not(.res) .v { font-size: 2.2rem; }
   #view-ride .tiles .tile { padding: 2px 12px; }
@@ -817,7 +819,6 @@ button.tile .v, button.tile .u { display: block; }
   #view-ride:has(#pwRun:not([hidden])) .gear-wrap { grid-row: 2 / 4; }
   #view-ride .pw-run { grid-column: 2; padding: 6px 12px 8px; }
   #view-ride:has(#pwRun:not([hidden])) .ride-foot { min-height: 0; }
-  #view-ride .tile.res .v { font-size: 1.5rem; }
   #view-ride .gear-wrap { padding: 4px 8px; gap: 8px; }
   #view-ride .gear-ring { --ring: min(calc(100vh - 156px), 40vw); }
   #view-ride .gear-wrap:has(#goCal:not([hidden])) .gear-ring { --ring: 34vh; }

@@ -18,6 +18,16 @@ function rideGear() {
   return rideCalibrated() ? state.lastGear : 0;
 }
 
+// The ring's number: the Peloton percent for where the lever is (js/peloton.js). It stays put until the
+// reading has clearly moved on, so a lever between two numbers doesn't make it flicker.
+var ridePct = NaN;
+function ridePeloton() {
+  var p = pelotonPercent(rideCalibrated() ? state.lastRes : NaN);
+  if (!fin(p)) ridePct = NaN;
+  else if (!fin(ridePct) || Math.abs(p - ridePct) > 0.75) ridePct = Math.round(p);
+  return ridePct;
+}
+
 function rideChip(id, on, yes, no) {
   setChip(id, on);
   var t = on ? yes : no;
@@ -55,7 +65,9 @@ function renderRide() {
   note.className = 'gear-note';
   setHidden('goCal', !(s && !calibrated && !transferActive()));
 
-  drawSegs('rideSegs', calibrated ? rideGear() : 0);
+  var pct = ridePeloton();
+  drawSegs('rideSegs', fin(pct) ? Math.round(pct / 100 * SEG_N) : 0);
+  $('gearNow').textContent = calibrated ? String(rideGear()) : '--';
   if (!s) {
     gearEl.textContent = '--';
     gearEl.classList.add('dim');
@@ -74,9 +86,9 @@ function renderRide() {
   cs.className = 'src' + (s.src && !s.pedalling ? ' off' : '');
   cs.textContent = !s.src ? '' : !s.pedalling ? 'not pedalling' : s.src === 'B' ? 'crank magnet' : 'Wahoo pod';
 
-  var gearNow = rideGear();
+  var pctNow = fin(pct) ? String(pct) : '--';
   if (transferActive()) {
-    gearEl.textContent = calibrated ? String(gearNow) : '--';
+    gearEl.textContent = pctNow;
     gearEl.classList.add('dim');
     note.textContent = 'Sending diagnostics recording...';
     return;
@@ -89,18 +101,18 @@ function renderRide() {
     if (stale) note.textContent = 'Waiting for the bridge…';
     return;
   }
-  gearEl.textContent = String(gearNow);
+  gearEl.textContent = pctNow;
   if (s.flags.S) {
     note.textContent = 'Magnetometer saturated';
     note.classList.add('bad');
   } else if (s.src && !s.pedalling && s.cal === 0) {
     // [v3] gear comes from whole pedal turns, so it only updates while pedalling
     gearEl.classList.add('dim');
-    note.textContent = 'Not pedalling — showing the last gear';
+    note.textContent = 'Not pedalling — showing the last resistance';
   } else if (s.flags.H) {
     gearEl.classList.add('hold');
     note.textContent = offLong ? 'Gear and watts may be off. Has the bridge moved?'
-      : 'Holding last good gear (off ' + fmt(s.off, 1) + ' µT)';
+      : 'Holding last good reading (off ' + fmt(s.off, 1) + ' µT)';
     note.classList.add('warn');
   } else if (s.cal !== 0) {
     note.textContent = 'Calibration in progress';

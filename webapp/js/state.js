@@ -181,6 +181,7 @@ var state = {
   calSeen: false,      // a calibrated S line was seen on this connection
   uncalSince: 0,       // first of the current run of uncalibrated S lines
   lastGear: 0,         // last calibrated gear
+  lastRes: NaN,        // and its Keiser resistance, 0-100
   saveAt: 0,           // the last undo or go-back: the bridge may be writing its flash (#13)
   offSince: 0,         // first of the current run of S lines with flag H (off the calibrated path)
   movedStart: false,   // "Moved the bridge? Start over": tell the bridge (#M) when that calibration starts
