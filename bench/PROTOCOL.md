@@ -699,6 +699,10 @@ B,lim,<turn>,<size>,<angle>,<off>,<down>
 
 Firmware `KeiserMagBridge_v3_8/`: v3.7 plus three devices at once, any of which can be a phone with the page. `#V` answers `E,ok,v3.8`. Gear, watts, calibration and the calibration file are v3.7's. The page needs no change.
 
+### Cadence sensor
+
+Next to Cycling Power (`0x1818`) the board offers the standard Cycling Speed and Cadence service (`0x1816`), which the Peloton app reads. Feature `0x2A5C` = 2 (crank only). Measurement `0x2A5B`, twice a second: `02`, turns (u16), time of the last turn (u16, 1/1024 s), the same numbers as in the power message. Nothing is sent before the first turn; the same numbers again mean the pedals are still.
+
 ### Who gets which line
 
 | Lines | Go to |
@@ -720,7 +724,7 @@ Asked over USB or by the button: every phone, as before. USB always gets everyth
 
 ### `p`
 
-`Bluetooth: <n> of <max> devices connected. Bluetooth packets: ...` The maximum is 3, or 2 if the radio's memory doesn't fit three.
+`Bluetooth: <n> of <max> devices connected, power and cadence offered. Bluetooth packets: ...` The maximum is 3, or 2 if the radio's memory doesn't fit three.
 
 ## Beeps on the board (CLUE speaker)
 

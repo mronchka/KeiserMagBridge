@@ -10,6 +10,7 @@ The sketch's own code on the PC (host_board.py, needs g++) with up to three simu
   M7  the calibrating phone drops: paused although another phone is there; it carries on after reconnecting
   M8  text from a callback in the middle of a line from loop() (bug 7): two whole lines
   M9  '#H', '1' / '0' are per phone; a recording goes to the phone that asked, the other keeps its status
+  M11 the Peloton app (cadence only): the turns and times of the bike, steady when the pedals stop
   M10 small packets, and the start with less radio memory
 """
 import json
@@ -124,6 +125,23 @@ for n in (1, 2, 3):
 exe37 = B.build(os.path.join(B.ROOT, "KeiserMagBridge_v3_7", "KeiserMagBridge_v3_7.ino"))
 usb, dev, _ = B.run_devices(exe37, "0\n" + on(1) + on(2) + say(1, "1") + wait(3000), fresh(), 128)
 check(not any(x.startswith("S,") for x in dev[1]), "M5 (for comparison) v3.7: the first phone gets nothing once a second one opens its page")
+
+# M11: the whole up pass again with the Peloton app connected; its own numbers against the bridge's cadence
+i0 = B.scenario_text(sc)
+usb, dev, w = B.run_devices(exe, "0\n\x01c3\n" + i0 + wait(3000), tempfile.mkdtemp(), 128)
+cad = [tuple(int(v) for v in x.split(",")[2:]) for x in usb if x.startswith("CAD,3,")]
+rpm, last = [], None
+for _, turns, t in cad:
+    if last and turns != last[0]:
+        rpm.append(((turns - last[0]) % 65536) * 61440 / ((t - last[1]) % 65536))
+    if not last or turns != last[0]:
+        last = (turns, t)
+check(len(rpm) > 20 and "HOST,bad cadence message" not in usb and not w[3], f"M11 the Peloton app gets cadence and nothing else ({len(cad)} messages, {len(rpm)} new turns)")
+from statistics import median  # noqa: E402
+qrpm = [float(x.split(",")[4]) for x in B.run(exe, B.scenario_text(sc).replace("0\n#A,auto", "1\n#A,auto", 1), tempfile.mkdtemp())[0]
+        if x.startswith("S,") and float(x.split(",")[4]) > 0]
+check(qrpm and rpm and abs(median(rpm) - median(qrpm)) < 2, f"M11 ...the same cadence as the page shows: median {median(rpm):.1f} against {median(qrpm):.1f} rpm")
+check(len({c[1:] for c in cad[-4:]}) == 1, "M11 pedals still: the same numbers again, which means 0 rpm")
 
 # M6 / M7: B1 is a whole up pass; its commands come from phone 1 here
 ev = sc["events"]

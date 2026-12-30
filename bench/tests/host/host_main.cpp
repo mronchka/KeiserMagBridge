@@ -8,6 +8,7 @@
 // v3.8, up to three devices: a digit after the letter's argument-less form picks the device:
 //   \x01p<n>1 / \x01p<n>0  device n (1-3) connects and opens its page / leaves
 //   \x01w<n>        device n connects and takes only the watts (a watch, Zwift)
+//   \x01c<n>        device n connects and takes only the cadence (the Peloton app): "CAD,<n>,<ms>,<turns>,<time>"
 //   \x01b<n><text>  text from device n          \x01k<n>1 / \x01k<n>0  its link is stuck / moves again
 //   \x01m<n><a>|<b> devices n and n+1 send <a> and <b> in alternating 3-byte pieces
 // Device 1 prints as "\x02<line>", 2 and 3 as "\x042<line>", "\x043<line>"; watts as "\x05<n><watts>".
@@ -16,7 +17,7 @@
 #include "InternalFileSystem.h"
 uint32_t hostMs = 1000; bool hostButton = false; int hostMtu = 23; int hostWrites = 0;
 std::string hostFlash; HostSerial Serial; HostWdt hostWdt; HostBluefruit Bluefruit; HostFS InternalFS;
-static std::string usbQ, bleQ, phoneLine[4]; static bool isOn[4], isWatch[4], isStuck[4]; static size_t usbAt = 0, bleAt = 0, maxPiece = 0;
+static std::string usbQ, bleQ, phoneLine[4]; static bool isOn[4], isWatch[4], isCad[4], isStuck[4]; static size_t usbAt = 0, bleAt = 0, maxPiece = 0;
 int HostSerial::available() { return usbAt < usbQ.size(); }
 int HostSerial::read() { return usbAt < usbQ.size() ? (uint8_t)usbQ[usbAt++] : -1; }
 int decltype(HostBluefruit::Periph)::connected() { int n = 0; for (bool b : isOn) n += b; return n; }
@@ -35,8 +36,15 @@ static size_t toPhone(int d, const uint8_t* b, size_t n) {
 size_t BLEUart::write(uint16_t c, const uint8_t* b, size_t n) { return toPhone(c, b, n); }
 uint32_t sd_ble_gatts_hvx(uint16_t c, ble_gatts_hvx_params_t const* p) {
   if (c > 2 || !isOn[c]) return BLE_ERROR_INVALID_CONN_HANDLE;
-  if (isWatch[c] != (p->handle == UUID16_CHR_CYCLING_POWER_MEASUREMENT)) return NRF_ERROR_INVALID_STATE;
+  bool cad = p->handle == UUID16_CHR_CSC_MEASUREMENT;
+  if (isCad[c] ? !cad : isWatch[c] ? p->handle != UUID16_CHR_CYCLING_POWER_MEASUREMENT : p->handle != HOST_UART) return NRF_ERROR_INVALID_STATE;
   if (isStuck[c]) return NRF_ERROR_RESOURCES;
+  if (cad) {
+    const uint8_t* b = p->p_data;
+    if (*p->p_len != 5 || b[0] != 2) printf("HOST,bad cadence message\n");
+    printf("CAD,%d,%lu,%d,%d\n", c + 1, (unsigned long)hostMs, b[1] | b[2] << 8, b[3] | b[4] << 8);
+    return NRF_SUCCESS;
+  }
   if (isWatch[c]) { printf("\x05%d%d\n", c + 1, p->p_data[2] | p->p_data[3] << 8); return NRF_SUCCESS; }
   if (*p->p_len > hostMtu - 3) { printf("HOST,piece too long\n"); return NRF_ERROR_RESOURCES; }
   toPhone(c, p->p_data, *p->p_len);
@@ -52,7 +60,7 @@ static void bleLink(int d, bool on, bool watch) {
   e.header.evt_id = on ? BLE_GAP_EVT_CONNECTED : BLE_GAP_EVT_DISCONNECTED;
   e.evt.gap_evt.conn_handle = d; e.evt.gap_evt.params.connected.role = BLE_GAP_ROLE_PERIPH;
   if (on && !Bluefruit.Advertising.on) printf("HOST,not visible\n");
-  isOn[d] = on; isWatch[d] = watch; isStuck[d] = false; phoneLine[d].clear();
+  isOn[d] = on; isWatch[d] = watch; isCad[d] = false; isStuck[d] = false; phoneLine[d].clear();
   if (on) Bluefruit.Advertising.on = false;            // as the library: a connection ends the advertising
   Bluefruit.evt(&e);
   if (on) { prphConnectCb(d); if (!watch) uartNotifyCb(d, true); } else prphDisconnectCb(d, 0x13);
@@ -81,6 +89,7 @@ int main(int argc, char** argv) {
       if (line[1] == 'K') isStuck[0] = line[2] == '1';
       if (line[1] == 'p') bleLink(d, line[3] == '1', false);
       if (line[1] == 'w') bleLink(d, true, true);
+      if (line[1] == 'c') { bleLink(d, true, true); isCad[d] = true; }
       if (line[1] == 'b') bleFrom(d, std::string(line + 3, n - 3));
       if (line[1] == 'k') isStuck[d] = line[3] == '1';
       if (line[1] == 'm') {

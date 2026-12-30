@@ -447,12 +447,13 @@ Mike asked for a third connection: a phone that records, his iPhone, and a watch
 - Review bug 7: each task puts its line together in its own buffer, and hands it over whole.
 - One phone at a time calibrates (bench/PROTOCOL.md, "v3.8 additions").
 - Advertising is started again after every connect and disconnect, and checked every 5 s.
+- A standard cadence sensor for the Peloton app (Mike, 2026-12-30: "I want it sent straight to the peloton app"). Gymnasticon offers power and cadence together in the same way, and its README lists the Peloton app as reading only the cadence.
 
 **Memory:** 184180 of 237568 bytes for globals (v3.7: 177844).
 
 **Tested on the PC only:** `tests/test_v38_phones.py` (up to three simulated devices), and the earlier tests unchanged: the calibration lines are the same as the model's.
 
-**Not tested without the board:** real radio timing with three devices, and whether the radio's memory fits three with the bigger packets (if not, small packets, then two devices; `p` says which).
+**Not tested without the board:** real radio timing with three devices, whether the Peloton app lists the bridge, and whether the radio's memory fits three with the bigger packets (if not, small packets, then two devices; `p` says which).
 
 ## Next session
 

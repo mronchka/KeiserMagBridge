@@ -12,7 +12,7 @@ For the next chat. Read this first, then `bench/PROTOCOL.md` ("v3.6 additions" a
 - **Next step:** Mike does one full calibration, up and down, then a ride of 10 minutes or more.
 
 ## Firmware v3.8 (2026-12-28, branch `claude/project-thread-58d496`, not flashed)
-Three devices at once, several phone pages at the same time, and review bug 7 fixed. See "v3.8" in `bench/NOTES.md` and `bench/PROTOCOL.md`. Files in `KeiserMagBridge_v3_8/release/`; the way back is `KeiserMagBridge_v3_7/release/`. Flashing needs Mike's OK. After flashing: `#V`, `p` (devices, packet size, lines dropped, and the 49 calibration lines unchanged), then two phone pages and a watch or Zwift together, one of them walked out of range and back.
+Three devices at once, several phone pages at the same time, a cadence sensor for the Peloton app, and review bug 7 fixed. See "v3.8" in `bench/NOTES.md` and `bench/PROTOCOL.md`. Files in `KeiserMagBridge_v3_8/release/`; the way back is `KeiserMagBridge_v3_7/release/`. Flashing needs Mike's OK. After flashing: `#V`, `p` (devices, packet size, lines dropped, and the 49 calibration lines unchanged), then two phone pages and a watch or Zwift together, one of them walked out of range and back.
 
 ## Where things are
 You don't need the claude.ai Project or the older chats; what matters from them is in this repo.

@@ -4,6 +4,8 @@
  * Passive, zero-solder Bluetooth power bridge for a Keiser M3 indoor bike.
  *
  * v3.8 changes (bench/PROTOCOL.md "v3.8 additions"):
+ *   - Cadence for the Peloton app: the bridge is also a standard Bluetooth
+ *     cadence sensor, next to the power meter it already was.
  *   - Three devices at once instead of two, for example two phones with the
  *     page and a watch or Zwift.
  *   - Two or three phone pages work at the same time. Up to v3.7 the text went
@@ -617,6 +619,9 @@ BLEService        cpsService(UUID16_SVC_CYCLING_POWER);
 BLECharacteristic cpMeasurement(UUID16_CHR_CYCLING_POWER_MEASUREMENT);
 BLECharacteristic cpFeature(UUID16_CHR_CYCLING_POWER_FEATURE);
 BLECharacteristic cpSensorLocation(UUID16_CHR_SENSOR_LOCATION);
+BLEService        cadService(UUID16_SVC_CYCLING_SPEED_AND_CADENCE);   // v3.8: cadence sensor (the Peloton app)
+BLECharacteristic cadMeasurement(UUID16_CHR_CSC_MEASUREMENT);
+BLECharacteristic cadFeature(UUID16_CHR_CSC_FEATURE);
 BLEDis            deviceInfo;
 struct PhoneUart : public BLEUart {  // phone console (the page, or the Bluefruit Connect app)
   uint16_t txHandle() { return _txd.handles().value_handle; }
@@ -1458,7 +1463,7 @@ static bool printCalibrationLine(int pos) {
       return true;
     }
     case 6:
-      Log.printf("Bluetooth: %u of %u devices connected. ", phoneCount(), maxConn);
+      Log.printf("Bluetooth: %u of %u devices connected, power and cadence offered. ", phoneCount(), maxConn);
       Log.printf("Bluetooth packets: %s.\n", bleBig ? "up to 125 bytes" : "20 bytes (the bigger size didn't fit)");
       return true;
     case 7:                                       // v3.5: lines the phone didn't get (issues #91, #92)
@@ -4700,13 +4705,20 @@ static void sendPowerMeasurement() {
   // Send to every device that subscribed to power (Zwift, a watch; the phone page doesn't).
   // v3.8: handed straight to the radio. If a device's queue is full it just gets the next one, 0.5 s
   // later; the library's notify() made loop() wait up to 0.1 s for it.
+  // The cadence sensor's message: flags (bit 1 = crank data), the same turns and time. Sent once there
+  // is a turn; the same numbers again mean the pedals are still, as for any such sensor.
+  uint8_t cad[5] = { 0x02, (uint8_t)(revs & 0xFF), (uint8_t)(revs >> 8), (uint8_t)(evt & 0xFF), (uint8_t)(evt >> 8) };
+  static bool cadFirst = false;                  // takes turns: a device that wants both may have room for only one
+  cadFirst = !cadFirst;
   uint8_t subs = 0;
-  uint16_t handle = cpMeasurement.handles().value_handle;
+  uint16_t handle = cpMeasurement.handles().value_handle, cadHandle = cadMeasurement.handles().value_handle;
   for (uint8_t i = 0; i < MAX_PHONES; i++) {
     if (!phones[i].id) continue;
-    uint16_t n = len;
+    uint16_t n = len, m = sizeof(cad);
+    if (valid && cadFirst) bleNotify(phones[i].conn, cadHandle, cad, &m);
     uint32_t err = bleNotify(phones[i].conn, handle, buf, &n);
     if (err == NRF_SUCCESS || err == NRF_ERROR_RESOURCES) subs++;   // (anything else: not subscribed)
+    if (valid && !cadFirst) bleNotify(phones[i].conn, cadHandle, cad, &m);
   }
   powerSubscribers = subs;
 }
@@ -4833,6 +4845,18 @@ static void setupPeripheral() {
   cpSensorLocation.begin();
   cpSensorLocation.write8(0);
 
+  // v3.8: cadence sensor. Feature: bit 1 = Crank Revolution Data Supported (no wheel).
+  cadService.begin();
+  cadMeasurement.setProperties(CHR_PROPS_NOTIFY);
+  cadMeasurement.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  cadMeasurement.setMaxLen(5);
+  cadMeasurement.begin();
+  cadFeature.setProperties(CHR_PROPS_READ);
+  cadFeature.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  cadFeature.setFixedLen(2);
+  cadFeature.begin();
+  cadFeature.write16(0x0002);
+
   bleuart.begin();
   bleuart.setNotifyCallback(uartNotifyCb);
   bleuart.setRxCallback(uartRxCb, false);         // v3.8: at once, while it is known which phone sent it
@@ -4843,7 +4867,7 @@ static void setupPeripheral() {
 
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
   Bluefruit.Advertising.addTxPower();
-  Bluefruit.Advertising.addService(cpsService);
+  Bluefruit.Advertising.addService(cpsService, cadService);   // in one list: 30 of the 31 bytes there are
   Bluefruit.Advertising.addService(bleuart);    // lets the phone app find it
   Bluefruit.ScanResponse.addName();
   Bluefruit.Advertising.restartOnDisconnect(true);

@@ -115,7 +115,7 @@ extern HostWdt hostWdt;
 #define SECMODE_OPEN 1
 #define SECMODE_NO_ACCESS 0
 enum { UUID16_SVC_CYCLING_POWER = 1, UUID16_CHR_CYCLING_POWER_MEASUREMENT, UUID16_CHR_CYCLING_POWER_FEATURE,
-       UUID16_CHR_SENSOR_LOCATION, UUID16_SVC_CYCLING_SPEED_AND_CADENCE, UUID16_CHR_CSC_MEASUREMENT };
+       UUID16_CHR_SENSOR_LOCATION, UUID16_SVC_CYCLING_SPEED_AND_CADENCE, UUID16_CHR_CSC_MEASUREMENT, UUID16_CHR_CSC_FEATURE };
 struct ble_gap_evt_adv_report_t { struct { uint8_t addr[6]; } peer_addr; int8_t rssi; struct { uint8_t* p_data; uint16_t len; } data; };
 struct BLEUuid { int u; BLEUuid(int x = 0) : u(x) {} };
 struct Any { template <class... A> Any(A...) {} };
@@ -137,7 +137,7 @@ struct BLECharacteristic {
   BLECharacteristic(int x) : u(x) {}
   ble_gatts_char_handles_t handles() { return { (uint16_t)u }; }
   void setProperties(int) {} void setPermission(int, int) {} void setMaxLen(int) {} void setFixedLen(int) {} void begin() {}
-  void write32(uint32_t) {} void write8(uint8_t) {}
+  void write32(uint32_t) {} void write8(uint8_t) {} void write16(uint16_t) {}
   bool notifyEnabled(uint16_t) { return false; }
   bool notify(uint16_t, const void*, uint16_t) { return true; }
 };
@@ -174,7 +174,7 @@ struct HostBluefruit {
            int connected(); bool connected(uint16_t) { return false; } } Periph;
   struct { template <class T> void setConnectCallback(T) {} template <class T> void setDisconnectCallback(T) {}
            template <class T> bool connect(T) { return false; } } Central;
-  struct { void addFlags(int) {} void addTxPower() {} template <class T> void addService(T&) {} void restartOnDisconnect(bool) {}
+  struct { void addFlags(int) {} void addTxPower() {} template <class T> void addService(T&) {} template <class T> void addService(T&, T&) {} void restartOnDisconnect(bool) {}
            void setInterval(int, int) {} void setFastTimeout(int) {} bool on = false; void start(int) { on = true; } bool isRunning() { return on; } } Advertising;
   struct { void addName() {} } ScanResponse;
   struct { template <class T> void setRxCallback(T) {} void restartOnDisconnect(bool) {} void setInterval(int, int) {}
